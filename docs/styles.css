@@ -39,25 +39,25 @@
   --heading-weight: 400;
   --sec-heading-weight: 430;
 
-  /* 860px restrained Swiss measure: 860 - 2*18 = 824px inner
-     Showcase: 592px stage + 18px gap + 214px rail = 824px
-     Article:  144px TOC  + 20px gap + 660px essay (plates tucked to 580px) */
-  --measure: 860px;
-  --plate-max: 580px;
-  --pad-x: 18px;
-  --topbar-h: 40px;
-  --title-meta-w: 214px;
-  --rail-w: 214px;
-  --rail-gap: 18px;
-  --toc-w: 144px;
-  --toc-gap: 20px;
-  --tok-vid-w: 184px;
-  --tufte-label-w: 142px;
-  --tufte-val-w: 48px;
-  --pt-task-w: 138px;
-  --pt-vals-w: 104px;
-  --wf-label-w: 162px;
-  --wf-val-w: 94px;
+  /* 1020px refined Swiss measure: 1020 - 2*24 = 972px inner
+     Showcase: 244px rail + 22px gap + 706px stage = 972px
+     Article:  782px essay (plates tucked to 740px) + 28px gap + 162px TOC */
+  --measure: 1020px;
+  --plate-max: 740px;
+  --pad-x: 24px;
+  --topbar-h: 42px;
+  --title-meta-w: 248px;
+  --rail-w: 244px;
+  --rail-gap: 22px;
+  --toc-w: 162px;
+  --toc-gap: 28px;
+  --tok-vid-w: 224px;
+  --tufte-label-w: 168px;
+  --tufte-val-w: 54px;
+  --pt-task-w: 166px;
+  --pt-vals-w: 118px;
+  --wf-label-w: 196px;
+  --wf-val-w: 104px;
 
   --r-sm: 1px;
   --r-md: 1px;
@@ -4055,9 +4055,10 @@ tr.is-ours .vlm-model-name {
   font-size: 0.74rem;
 }
 
-/* Tuck all body figures, charts, animations, and tables to 580px for crisp poise */
+/* Tuck all body figures, charts, animations, and tables to --plate-max (740px) for crisp poise */
 .essay .paradigm-grid,
 .essay .method-plate,
+.essay .lifecycle-plate,
 .essay .tab-bar,
 .essay #bench-stage,
 .essay .dojo-split,
@@ -4074,8 +4075,163 @@ tr.is-ours .vlm-model-name {
   max-width: var(--plate-max);
 }
 
-.essay .method-plate {
-  padding: 13px 14px;
+.essay .method-plate,
+.essay .lifecycle-plate {
+  padding: 15px 16px;
+}
+
+/* ==========================================================================
+   FULL-LIFECYCLE STAGE ANIMATION (CPT -> CO-SFT -> ONLINE FDPO RL)
+   ========================================================================== */
+
+.lifecycle-plate {
+  margin: 18px 0 22px;
+  background: var(--bg);
+  border: 1px solid var(--rule-mid);
+  border-radius: var(--r-md);
+}
+
+.lc-progress-rail {
+  height: 2px;
+  width: 100%;
+  background: var(--track);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.lc-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: #C98A00;
+  transition: width 0.12s linear;
+}
+
+.lc-svg-host {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sm);
+  padding: 10px 8px 6px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.lc-svg-host svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@keyframes lcDashFlow {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes lcPulseDot {
+  0%, 100% { opacity: 0.45; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes lcBarGrow {
+  from { transform: scaleX(0.18); opacity: 0.5; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+.lc-flow-active {
+  stroke-dasharray: 5 3;
+  animation: lcDashFlow 1.05s linear infinite;
+}
+
+.lc-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lcPulseDot 1.6s ease-in-out infinite;
+}
+
+.lc-grow {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: lcBarGrow 0.55s var(--ease) both;
+}
+
+.lc-node-hit {
+  cursor: pointer;
+}
+
+.lc-node-hit:hover rect.lc-stage-box {
+  stroke: var(--ink);
+}
+
+.lc-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.lc-card {
+  padding: 10px 11px;
+  background: var(--inset);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sm);
+}
+
+.lc-card-k {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.lc-card-v {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--ink-body);
+}
+
+.lc-card-v strong {
+  color: var(--ink);
+  font-weight: 550;
+}
+
+.lc-foot-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--rule);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--ink-muted);
+}
+
+.lc-jump-link {
+  color: var(--ink);
+  border-bottom: 1px solid var(--rule-mid);
+  padding-bottom: 1px;
+  white-space: nowrap;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+
+.lc-jump-link:hover {
+  color: #9A6800;
+  border-bottom-color: #C98A00;
+}
+
+@media (max-width: 640px) {
+  .lc-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .lc-foot-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
 }
 
 .essay .paradigm-grid {
@@ -4181,7 +4337,7 @@ tr.is-ours .vlm-model-name {
 }
 
 .topbar.is-scrolled .wordmark-scroll-title {
-  max-width: 390px;
+  max-width: 460px;
   opacity: 1;
   transform: translateY(0);
 }

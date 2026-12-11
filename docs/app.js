@@ -25,6 +25,7 @@
       seriesMid:  g('--series-mid', '#5E5E5E'),
       stone:      g('--stone', '#D8D8D8'),
       stoneMid:   g('--stone-mid', '#737373'),
+      track:      g('--track', '#F0F0F0'),
       brick:      g('--brick', '#A63A2B'),
       brickSoft:  g('--brick-soft', '#FBF4F3')
     };
@@ -2622,6 +2623,487 @@ ${codeStr.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
   }
 
   /* ========================================================================
+     10B. SECTION 03.0 — ANIMATED 3-STAGE FULL-LIFECYCLE PIPELINE (CPT -> SFT -> RL)
+     ======================================================================== */
+  function initMethodLifecycle() {
+    const svgHost = document.getElementById('lc-svg-host');
+    const summaryHost = document.getElementById('lc-summary-grid');
+    const footCap = document.getElementById('lc-foot-caption');
+    const jumpLink = document.getElementById('lc-jump-link');
+    const progFill = document.getElementById('lc-progress-fill');
+    const playBtn = document.getElementById('lc-play-btn');
+    const nextBtn = document.getElementById('lc-next-btn');
+    const tabs = Array.from(document.querySelectorAll('.mplate-tab[data-lc-stage]'));
+
+    if (!svgHost || !summaryHost || !tabs.length) return;
+
+    const ORDER = ['cpt', 'sft', 'rl'];
+    const STAGE_MS = 5200;
+    const GOLD = '#C98A00';
+    const GOLD_SOFT = '#FDF7E7';
+
+    const STAGES = {
+      cpt: {
+        idx: 0,
+        jumpHref: '#method-cpt',
+        jumpLabel: 'Deep-dive 3.2 CPT ↓',
+        foot: 'Stage 1 embeds 3D hand–eye geometry & spatial physics directly into VLM weights before any task-specific SFT or RL.',
+        cards: [
+          {
+            k: '01 · WHAT GOES IN',
+            v: '<strong>~500K real trajectories</strong> (7 platforms, 4 CPT objectives) step-stratified with <strong>65% general &amp; embodied VLM</strong> streams in 16K BFD packs.'
+          },
+          {
+            k: '02 · WHAT IT DOES',
+            v: 'Trains with <strong>&eta;<sub>ViT</sub> = 0.25 &eta;<sub>LLM</sub></strong>, sub-doc <code>cu_seqlens</code> isolation, and two-stage broad &rarr; dual-arm kinematic annealing.'
+          },
+          {
+            k: '03 · WHAT UNLOCKS',
+            v: 'Turns a cold VLM into an embodied backbone: raw VLM jumps <strong>68.16% &rarr; 71.93%</strong> while downstream RoboDojo-2 climbs <strong>+14.6 pp</strong>.'
+          }
+        ]
+      },
+      sft: {
+        idx: 1,
+        jumpHref: '#method-sft',
+        jumpLabel: 'Deep-dive 3.3 Co-SFT ↓',
+        foot: 'Stage 2 aligns closed-loop execution across 7 manipulation suites without slicing long horizons or forgetting VLM intelligence.',
+        cards: [
+          {
+            k: '01 · WHAT GOES IN',
+            v: '<strong>~550K replay-verified episodes</strong> across 7 sim suites (84&ndash;92%) co-trained with <strong>8&ndash;16% targeted VLM anchors</strong> (pointing, spatial, OCR, text).'
+          },
+          {
+            k: '02 · WHAT IT DOES',
+            v: 'Drops failed replays, masks contact-jammed turns (<code>loss_mask=0</code>), and trains untruncated <strong>278K episodes</strong> (8-way Ulysses SP) in Think + 0-CoT modes.'
+          },
+          {
+            k: '03 · WHAT UNLOCKS',
+            v: 'Launches zero-RL closed-loop mastery: <strong>90.75%</strong> 0-CoT / <strong>94.05%</strong> Think on LIBERO-2000, <strong>73.95%</strong> OOD Pro, and <strong>73.09%</strong> 16-Bmk VLM.'
+          }
+        ]
+      },
+      rl: {
+        idx: 2,
+        jumpHref: '#method-fdpo',
+        jumpLabel: 'Deep-dive 3.4 FDPO RL ↓',
+        foot: 'Stage 3 closes the sim-to-execution gap under live physics, internalizing System-2 deliberation into reflexive zero-CoT control.',
+        cards: [
+          {
+            k: '01 · WHAT GOES IN',
+            v: 'Asynchronous groups of <strong>G = 8</strong> live closed-loop rollouts in parallel MuJoCo / Isaac Sim environments — with <strong>0% VLM replay</strong>.'
+          },
+          {
+            k: '02 · WHAT IT DOES',
+            v: 'Assigns oscillation-proof <strong>monotone frontier credit</strong> (<code>&gamma;=0.94</code>), trajectory-balanced normalization (<strong>TB-Norm</strong>), <strong>SCAH</strong> early stopping, and KL anchoring.'
+          },
+          {
+            k: '03 · WHAT UNLOCKS',
+            v: 'Pushes 0-CoT LIBERO to <strong>99.50%</strong>, OOD Pro to <strong>79.15%</strong>, Full RoboDojo to <strong>12.27% (24/54)</strong>, while holding <strong>73.25% (+5.09 pp)</strong> VLM.'
+          }
+        ]
+      }
+    };
+
+    let activeKey = 'cpt';
+    let playing = true;
+    let elapsed = 0;
+    let lastTs = performance.now();
+
+    function renderWorkbench(key, pal) {
+      if (key === 'cpt') {
+        return `
+          <!-- Panel 1: 16K BFD Pack Stream -->
+          <rect x="12" y="108" width="214" height="142" rx="2" fill="${pal.inset}" stroke="${pal.rule}"/>
+          <text x="22" y="124" font-family="JetBrains Mono, monospace" font-size="7.6" font-weight="500" fill="${pal.muted}">INPUT · 16K BFD PACK STREAM</text>
+
+          <!-- Animated incoming 35% robot / 65% VLM blocks -->
+          <rect x="22" y="136" width="194" height="22" rx="1.5" fill="${pal.bg}" stroke="${pal.ruleMid}"/>
+          <rect class="lc-grow" x="23" y="137" width="66" height="20" fill="${pal.ink}"/>
+          <text x="56" y="150" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.2" font-weight="500" fill="#FFFFFF">35% Robot</text>
+          <line x1="89" y1="137" x2="89" y2="157" stroke="${GOLD}" stroke-width="1.6"/>
+          <rect class="lc-grow" x="90" y="137" width="122" height="20" fill="#E6E6E6"/>
+          <text x="151" y="150" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.2" fill="${pal.ink}">65% VLM Co-Train</text>
+
+          <!-- 4 CPT task chips -->
+          <rect x="22" y="167" width="94" height="19" rx="1.5" fill="${pal.bg}" stroke="${pal.ruleMid}"/>
+          <text x="69" y="179" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.8" fill="${pal.ink}">T1 Multi-Turn</text>
+          <rect x="122" y="167" width="94" height="19" rx="1.5" fill="${pal.bg}" stroke="${pal.ruleMid}"/>
+          <text x="169" y="179" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.8" fill="${pal.ink}">T2 Visual IDM</text>
+          <rect x="22" y="191" width="94" height="19" rx="1.5" fill="${pal.bg}" stroke="${pal.ruleMid}"/>
+          <text x="69" y="203" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.8" fill="${pal.ink}">T3 Waypoints</text>
+          <rect x="122" y="191" width="94" height="19" rx="1.5" fill="${pal.bg}" stroke="${pal.ruleMid}"/>
+          <text x="169" y="203" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.8" fill="${pal.ink}">T4 2D-3D Pose</text>
+
+          <text x="22" y="226" font-family="JetBrains Mono, monospace" font-size="7.1" fill="${pal.muted}">cu_seqlens isolated · 98.4% fill</text>
+          <text x="22" y="239" font-family="JetBrains Mono, monospace" font-size="7.1" fill="${pal.ink}">~500K real trajs · 7 hardware platforms</text>
+
+          <!-- Arrow 1->2 -->
+          <line x1="226" y1="179" x2="246" y2="179" stroke="${GOLD}" stroke-width="1.5" class="lc-flow-active"/>
+          <polygon points="245,175.8 251,179 245,182.2" fill="${GOLD}"/>
+
+          <!-- Panel 2: Weight Adaptation Mechanism -->
+          <rect x="252" y="108" width="218" height="142" rx="2" fill="${pal.bg}" stroke="${pal.ink}" stroke-width="1.2"/>
+          <text x="262" y="124" font-family="JetBrains Mono, monospace" font-size="7.6" font-weight="500" fill="${pal.ink}">INSIDE STAGE 1 · WEIGHT ADAPTATION</text>
+
+          <!-- ViT protected block -->
+          <rect x="264" y="136" width="84" height="44" rx="2" fill="${pal.inset}" stroke="${pal.ruleMid}"/>
+          <text x="306" y="153" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.8" font-weight="500" fill="${pal.ink}">27L ViT</text>
+          <text x="306" y="166" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.9" fill="${pal.muted}">η = 0.25× LLM</text>
+          <text x="306" y="176" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.4" fill="${GOLD}">Preserved</text>
+
+          <!-- Animated flow ViT -> LLM -->
+          <line x1="348" y1="158" x2="365" y2="158" stroke="${GOLD}" stroke-width="1.4" class="lc-flow-active"/>
+          <polygon points="364,155.3 369,158 364,160.7" fill="${GOLD}"/>
+
+          <!-- LLM Hybrid Backbone -->
+          <rect x="370" y="136" width="88" height="44" rx="2" fill="${GOLD_SOFT}" stroke="${GOLD}" stroke-width="1.2"/>
+          <text x="414" y="153" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.8" font-weight="600" fill="${pal.ink}">32L Hybrid</text>
+          <text x="414" y="166" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.8" fill="${pal.body}">1.0× LR · FP32</text>
+          <text x="414" y="176" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.4" fill="${pal.muted}">DeltaNet + Attn</text>
+
+          <!-- Two-stage curriculum bar -->
+          <rect x="264" y="191" width="194" height="24" rx="1.5" fill="${pal.inset}" stroke="${pal.rule}"/>
+          <rect class="lc-grow" x="265" y="192" width="114" height="22" fill="#ECECEC"/>
+          <text x="322" y="206" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.8" fill="${pal.ink}">S1 Broad (~26–31B)</text>
+          <rect class="lc-grow" x="380" y="192" width="77" height="22" fill="${pal.ink}"/>
+          <text x="418" y="206" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.8" font-weight="500" fill="#FFFFFF">S2 Dual-Arm</text>
+
+          <text x="264" y="232" font-family="JetBrains Mono, monospace" font-size="7" fill="${pal.muted}">Zero action heads · native JSON tokens</text>
+          <circle class="lc-pulse" cx="452" cy="229" r="3" fill="${GOLD}"/>
+
+          <!-- Arrow 2->3 -->
+          <line x1="470" y1="179" x2="490" y2="179" stroke="${GOLD}" stroke-width="1.5" class="lc-flow-active"/>
+          <polygon points="489,175.8 495,179 489,182.2" fill="${GOLD}"/>
+
+          <!-- Panel 3: Stage 1 Capability Gain -->
+          <rect x="496" y="108" width="212" height="142" rx="2" fill="${pal.inset}" stroke="${pal.rule}"/>
+          <text x="506" y="124" font-family="JetBrains Mono, monospace" font-size="7.6" font-weight="500" fill="${pal.muted}">OUTPUT · EMBODIED BACKBONE</text>
+
+          <text x="506" y="144" font-family="JetBrains Mono, monospace" font-size="7.3" fill="${pal.ink}">16-Bmk Raw VLM</text>
+          <text x="698" y="144" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7.6" font-weight="600" fill="${pal.ink}">68.16 → 71.93%</text>
+          <rect x="506" y="149" width="192" height="6" rx="1" fill="${pal.track}"/>
+          <rect x="506" y="149" width="131" height="6" rx="1" fill="${pal.stone}"/>
+          <rect class="lc-grow" x="637" y="149" width="14" height="6" rx="1" fill="${GOLD}"/>
+
+          <text x="506" y="175" font-family="JetBrains Mono, monospace" font-size="7.3" fill="${pal.ink}">Dual-Arm RoboDojo-2 Prior</text>
+          <text x="698" y="175" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7.6" font-weight="600" fill="${GOLD}">+14.63 pp</text>
+          <rect x="506" y="180" width="192" height="6" rx="1" fill="${pal.track}"/>
+          <rect class="lc-grow" x="506" y="180" width="142" height="6" rx="1" fill="${pal.ink}"/>
+
+          <text x="506" y="206" font-family="JetBrains Mono, monospace" font-size="7.3" fill="${pal.ink}">3D Geometry &amp; Kinematic Prior</text>
+          <text x="698" y="206" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7.3" font-weight="500" fill="${pal.ink}">Grounded</text>
+          <rect x="506" y="211" width="192" height="6" rx="1" fill="${pal.track}"/>
+          <rect class="lc-grow" x="506" y="211" width="166" height="6" rx="1" fill="${pal.ink}"/>
+
+          <text x="506" y="238" font-family="JetBrains Mono, monospace" font-size="7" fill="${pal.muted}">Checkpoint: SPAR-9B-CPT</text>
+        `;
+      }
+
+      if (key === 'sft') {
+        return `
+          <!-- Panel 1: Physics Replay Verification Gate -->
+          <rect x="12" y="108" width="214" height="142" rx="2" fill="${pal.inset}" stroke="${pal.rule}"/>
+          <text x="22" y="124" font-family="JetBrains Mono, monospace" font-size="7.6" font-weight="500" fill="${pal.muted}">INPUT · LIVE PHYSICS REPLAY GATE</text>
+
+          <!-- 3 animated streams -->
+          <rect x="22" y="136" width="194" height="22" rx="1.5" fill="${pal.bg}" stroke="${pal.ink}" stroke-width="1"/>
+          <circle class="lc-pulse" cx="33" cy="147" r="3" fill="${pal.ink}"/>
+          <text x="42" y="150" font-family="JetBrains Mono, monospace" font-size="7.1" font-weight="500" fill="${pal.ink}">✓ Verified Rollout</text>
+          <text x="208" y="150" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="6.8" fill="${pal.ink}">loss = 1</text>
+
+          <rect x="22" y="164" width="194" height="22" rx="1.5" fill="${pal.brickSoft}" stroke="${pal.brick}" stroke-dasharray="3 2"/>
+          <text x="31" y="178" font-family="JetBrains Mono, monospace" font-size="7.1" fill="${pal.brick}">✗ Failed Replay</text>
+          <text x="208" y="178" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="6.8" fill="${pal.brick}">Discarded</text>
+
+          <rect x="22" y="192" width="194" height="22" rx="1.5" fill="${GOLD_SOFT}" stroke="${GOLD}" stroke-dasharray="4 2"/>
+          <text x="31" y="206" font-family="JetBrains Mono, monospace" font-size="7.1" fill="${pal.ink}">◐ Contact-Jammed Turn</text>
+          <text x="208" y="206" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="6.8" font-weight="500" fill="${GOLD}">mask = 0</text>
+
+          <text x="22" y="229" font-family="JetBrains Mono, monospace" font-size="7" fill="${pal.muted}">7 sim suites (84–92%) + 8–16% VLM</text>
+          <text x="22" y="241" font-family="JetBrains Mono, monospace" font-size="7" fill="${pal.ink}">~550K verified episodes · 0% VLM drop</text>
+
+          <!-- Arrow 1->2 -->
+          <line x1="226" y1="179" x2="246" y2="179" stroke="${GOLD}" stroke-width="1.5" class="lc-flow-active"/>
+          <polygon points="245,175.8 251,179 245,182.2" fill="${GOLD}"/>
+
+          <!-- Panel 2: Untruncated 278K Full-Episode Co-SFT -->
+          <rect x="252" y="108" width="218" height="142" rx="2" fill="${pal.bg}" stroke="${pal.ink}" stroke-width="1.2"/>
+          <text x="262" y="124" font-family="JetBrains Mono, monospace" font-size="7.6" font-weight="500" fill="${pal.ink}">INSIDE STAGE 2 · 278K FULL-EPISODE</text>
+
+          <!-- Untruncated multi-turn episode tape across 8-way Ulysses SP -->
+          <rect x="264" y="136" width="194" height="32" rx="2" fill="${pal.inset}" stroke="${pal.ruleMid}"/>
+          <text x="272" y="149" font-family="JetBrains Mono, monospace" font-size="6.8" fill="${pal.muted}">8-WAY ULYSSES SP · ZERO SLICING</text>
+          <g>
+            ${[0,1,2,3,4,5,6,7].map(i => `
+              <rect class="lc-grow" x="${272 + i * 22.5}" y="154" width="19" height="9" rx="1" fill="${i === 4 ? GOLD : pal.ink}" fill-opacity="${i === 4 ? 0.9 : 0.85}"/>
+            `).join('')}
+          </g>
+
+          <!-- Dual-mode Think + 0-CoT Supervision -->
+          <rect x="264" y="176" width="93" height="34" rx="2" fill="${GOLD_SOFT}" stroke="${GOLD}"/>
+          <text x="310" y="191" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.4" font-weight="600" fill="${pal.ink}">Think Mode</text>
+          <text x="310" y="203" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.6" fill="${pal.muted}">~22 tok kinematic CoT</text>
+
+          <rect x="365" y="176" width="93" height="34" rx="2" fill="${pal.ink}"/>
+          <text x="411" y="191" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.4" font-weight="600" fill="#FFFFFF">0-CoT Fast</text>
+          <text x="411" y="203" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.6" fill="#D4D4D4">Direct JSON ΔEEF</text>
+
+          <text x="264" y="226" font-family="JetBrains Mono, monospace" font-size="6.9" fill="${pal.muted}">LPT bin packing: idle 19.4% → 0.13%</text>
+          <text x="264" y="239" font-family="JetBrains Mono, monospace" font-size="6.9" fill="${pal.ink}">Pointing + Spatial + OCR + Text anchors</text>
+
+          <!-- Arrow 2->3 -->
+          <line x1="470" y1="179" x2="490" y2="179" stroke="${GOLD}" stroke-width="1.5" class="lc-flow-active"/>
+          <polygon points="489,175.8 495,179 489,182.2" fill="${GOLD}"/>
+
+          <!-- Panel 3: Stage 2 Unlocked Policy -->
+          <rect x="496" y="108" width="212" height="142" rx="2" fill="${pal.inset}" stroke="${pal.rule}"/>
+          <text x="506" y="124" font-family="JetBrains Mono, monospace" font-size="7.6" font-weight="500" fill="${pal.muted}">OUTPUT · UNIFIED MULTI-SUITE SFT</text>
+
+          <text x="506" y="144" font-family="JetBrains Mono, monospace" font-size="7.3" fill="${pal.ink}">LIBERO-2000 (0-CoT / Think)</text>
+          <text x="698" y="144" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7.5" font-weight="600" fill="${pal.ink}">90.75 / 94.05%</text>
+          <rect x="506" y="149" width="192" height="6" rx="1" fill="${pal.track}"/>
+          <rect class="lc-grow" x="506" y="149" width="180" height="6" rx="1" fill="${pal.ink}"/>
+
+          <text x="506" y="175" font-family="JetBrains Mono, monospace" font-size="7.3" fill="${pal.ink}">OOD LIBERO-Pro (Zero-Shot)</text>
+          <text x="698" y="175" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7.5" font-weight="600" fill="${GOLD}">73.95%</text>
+          <rect x="506" y="180" width="192" height="6" rx="1" fill="${pal.track}"/>
+          <rect class="lc-grow" x="506" y="180" width="142" height="6" rx="1" fill="${GOLD}"/>
+
+          <text x="506" y="206" font-family="JetBrains Mono, monospace" font-size="7.3" fill="${pal.ink}">16-Bmk VLM (+4.93 pp vs Base)</text>
+          <text x="698" y="206" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7.5" font-weight="600" fill="${pal.ink}">73.09%</text>
+          <rect x="506" y="211" width="192" height="6" rx="1" fill="${pal.track}"/>
+          <rect class="lc-grow" x="506" y="211" width="140" height="6" rx="1" fill="${pal.ink}"/>
+
+          <text x="506" y="238" font-family="JetBrains Mono, monospace" font-size="7" fill="${pal.muted}">Checkpoint: SPAR-9B-CoSFT (17/54 Dojo)</text>
+        `;
+      }
+
+      // Stage 3: Online FDPO RL
+      return `
+        <!-- Panel 1: Parallel Closed-Loop Rollouts + Frontier -->
+        <rect x="12" y="108" width="214" height="142" rx="2" fill="${pal.inset}" stroke="${pal.rule}"/>
+        <text x="22" y="124" font-family="JetBrains Mono, monospace" font-size="7.6" font-weight="500" fill="${pal.muted}">ROLLOUT · G=8 LIVE SIM + FRONTIER</text>
+
+        <!-- Mini live progress vs frontier graph -->
+        <rect x="22" y="133" width="194" height="72" rx="1.5" fill="${pal.bg}" stroke="${pal.ruleMid}"/>
+        <line x1="30" y1="194" x2="208" y2="194" stroke="${pal.rule}"/>
+        <line x1="30" y1="152" x2="208" y2="152" stroke="${pal.rule}" stroke-dasharray="2 2"/>
+        <!-- Raw progress with drop dip -->
+        <polyline points="32,192 60,174 88,162 114,180 140,162 170,144 202,140" fill="none" stroke="${pal.brick}" stroke-width="1.35" stroke-dasharray="3 2"/>
+        <!-- Monotone frontier m_t -->
+        <polyline points="32,192 60,174 88,162 140,162 170,144 202,140" fill="none" stroke="${pal.ink}" stroke-width="2.1"/>
+        <circle cx="88" cy="162" r="2.8" fill="${pal.ink}"/>
+        <circle cx="114" cy="180" r="2.8" fill="${pal.brick}"/>
+        <circle class="lc-pulse" cx="202" cy="140" r="3.4" fill="${GOLD}"/>
+        <!-- SCAH cutoff marker -->
+        <line x1="176" y1="136" x2="176" y2="200" stroke="${GOLD}" stroke-width="1.2" stroke-dasharray="3 2"/>
+        <text x="179" y="198" font-family="JetBrains Mono, monospace" font-size="6.4" fill="${GOLD}">SCAH</text>
+        <text x="32" y="145" font-family="JetBrains Mono, monospace" font-size="6.7" fill="${pal.ink}">m(t) frontier</text>
+        <text x="114" y="191" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.3" fill="${pal.brick}">drop ≤ 0</text>
+
+        <text x="22" y="223" font-family="JetBrains Mono, monospace" font-size="7" fill="${pal.muted}">All-fail waste: 40.1% → 7.0% (&gt;2×)</text>
+        <text x="22" y="237" font-family="JetBrains Mono, monospace" font-size="7" fill="${pal.ink}">0% VLM replay · pure online physics</text>
+
+        <!-- Arrow 1->2 -->
+        <line x1="226" y1="179" x2="246" y2="179" stroke="${GOLD}" stroke-width="1.5" class="lc-flow-active"/>
+        <polygon points="245,175.8 251,179 245,182.2" fill="${GOLD}"/>
+
+        <!-- Panel 2: FDPO Credit + KL Anchor -->
+        <rect x="252" y="108" width="218" height="142" rx="2" fill="${pal.bg}" stroke="${pal.ink}" stroke-width="1.2"/>
+        <text x="262" y="124" font-family="JetBrains Mono, monospace" font-size="7.6" font-weight="500" fill="${pal.ink}">INSIDE STAGE 3 · FDPO + KL ANCHOR</text>
+
+        <rect x="264" y="135" width="194" height="24" rx="1.5" fill="${GOLD_SOFT}" stroke="${GOLD}"/>
+        <text x="361" y="150" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.2" font-weight="600" fill="${pal.ink}">G(t) = Σ γ^(u-t) r(u) · γ=0.94, β=0.5</text>
+
+        <rect x="264" y="165" width="93" height="32" rx="1.5" fill="${pal.inset}" stroke="${pal.ruleMid}"/>
+        <text x="310" y="179" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.2" font-weight="500" fill="${pal.ink}">TB-Norm</text>
+        <text x="310" y="191" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.4" fill="${pal.muted}">1/G · 0.5 σ_batch</text>
+
+        <rect x="365" y="165" width="93" height="32" rx="1.5" fill="${pal.inset}" stroke="${pal.ruleMid}"/>
+        <text x="411" y="179" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.2" font-weight="500" fill="${pal.ink}">KL Anchor</text>
+        <text x="411" y="191" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.4" fill="${pal.muted}">Preserves VLM</text>
+
+        <rect x="264" y="204" width="194" height="22" rx="1.5" fill="${pal.ink}"/>
+        <text x="361" y="218" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.1" font-weight="500" fill="#FFFFFF">System 2 → System 1 (0-CoT Reflex)</text>
+
+        <text x="264" y="241" font-family="JetBrains Mono, monospace" font-size="6.9" fill="${pal.muted}">Cross-embodiment transfer w/ 0% replay</text>
+
+        <!-- Arrow 2->3 -->
+        <line x1="470" y1="179" x2="490" y2="179" stroke="${GOLD}" stroke-width="1.5" class="lc-flow-active"/>
+        <polygon points="489,175.8 495,179 489,182.2" fill="${GOLD}"/>
+
+        <!-- Panel 3: Final SPAR-9B Capabilities -->
+        <rect x="496" y="108" width="212" height="142" rx="2" fill="${pal.inset}" stroke="${pal.rule}"/>
+        <text x="506" y="124" font-family="JetBrains Mono, monospace" font-size="7.6" font-weight="500" fill="${pal.muted}">OUTPUT · FLAGSHIP SPAR-9B</text>
+
+        <text x="506" y="144" font-family="JetBrains Mono, monospace" font-size="7.3" fill="${pal.ink}">LIBERO-2000 (0-CoT Fast)</text>
+        <text x="698" y="144" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7.6" font-weight="600" fill="${pal.ink}">99.50%</text>
+        <rect x="506" y="149" width="192" height="6" rx="1" fill="${pal.track}"/>
+        <rect class="lc-grow" x="506" y="149" width="191" height="6" rx="1" fill="${pal.ink}"/>
+
+        <text x="506" y="172" font-family="JetBrains Mono, monospace" font-size="7.3" fill="${pal.ink}">OOD LIBERO-Pro</text>
+        <text x="698" y="172" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7.3" font-weight="600" fill="${GOLD}">79.15% (+25.9 vs π0.5)</text>
+        <rect x="506" y="177" width="192" height="6" rx="1" fill="${pal.track}"/>
+        <rect class="lc-grow" x="506" y="177" width="152" height="6" rx="1" fill="${GOLD}"/>
+
+        <text x="506" y="200" font-family="JetBrains Mono, monospace" font-size="7.3" fill="${pal.ink}">Full RoboDojo (24/54)</text>
+        <text x="698" y="200" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7.6" font-weight="600" fill="${pal.ink}">12.27% (2.95×)</text>
+        <rect x="506" y="205" width="192" height="6" rx="1" fill="${pal.track}"/>
+        <rect class="lc-grow" x="506" y="205" width="156" height="6" rx="1" fill="${pal.ink}"/>
+
+        <text x="506" y="227" font-family="JetBrains Mono, monospace" font-size="7.2" fill="${pal.ink}">16-Bmk VLM: <tspan font-weight="600">73.25% (+5.09 pp)</tspan></text>
+        <text x="506" y="240" font-family="JetBrains Mono, monospace" font-size="7" fill="${pal.muted}">92 ms LIBERO · 268 ms Real (1× 5090D)</text>
+      `;
+    }
+
+    function render(key) {
+      activeKey = key;
+      const pal = getPal();
+      const st = STAGES[key];
+      const idx = st.idx;
+
+      tabs.forEach(t => {
+        const act = t.dataset.lcStage === key;
+        t.classList.toggle('active', act);
+        t.setAttribute('aria-selected', String(act));
+      });
+
+      const stageNodes = [
+        { k: 'cpt', x: 146, title: 'STAGE 1 · CPT', sub1: '~500K Real + 65% VLM', sub2: '16K BFD · 3D Prior' },
+        { k: 'sft', x: 306, title: 'STAGE 2 · CO-SFT', sub1: '7 Sim + 8–16% VLM', sub2: '278K · Replay Mask=0' },
+        { k: 'rl',  x: 466, title: 'STAGE 3 · FDPO RL', sub1: 'G=8 Online Sim RL', sub2: 'Frontier · 0-CoT Reflex' }
+      ];
+
+      const stageSvg = stageNodes.map((n, i) => {
+        const isAct = i === idx;
+        const isDone = i < idx;
+        const boxFill = isAct ? pal.inset : pal.bg;
+        const boxStroke = isAct ? pal.ink : (isDone ? pal.seriesMid : pal.ruleMid);
+        const boxSw = isAct ? 1.5 : 1;
+        return `
+          <g class="lc-node-hit" data-lc-hit="${n.k}" role="button" tabindex="0" aria-label="Inspect ${n.title}">
+            <rect class="lc-stage-box" x="${n.x}" y="14" width="132" height="62" rx="2" fill="${boxFill}" stroke="${boxStroke}" stroke-width="${boxSw}"/>
+            ${isAct ? `<rect x="${n.x}" y="14" width="132" height="3" fill="${GOLD}"/>` : ''}
+            <text x="${n.x + 66}" y="32" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" font-weight="${isAct ? '600' : '500'}" fill="${isAct ? pal.ink : pal.muted}">${isDone ? '✓ ' : ''}${n.title}</text>
+            <text x="${n.x + 66}" y="47" text-anchor="middle" font-family="Inter, sans-serif" font-size="8.6" font-weight="${isAct ? '500' : '400'}" fill="${pal.ink}">${n.sub1}</text>
+            <text x="${n.x + 66}" y="61" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.1" fill="${isAct ? GOLD : pal.muted}">${n.sub2}</text>
+          </g>
+        `;
+      }).join('');
+
+      // Active pointer notch connecting upper stage box down into the workbench
+      const activeCenterX = stageNodes[idx].x + 66;
+      const conn = (x1, x2, isFlow, isPassed) => `
+        <line x1="${x1}" y1="45" x2="${x2 - 5}" y2="45" stroke="${isFlow ? GOLD : (isPassed ? pal.ink : pal.ruleMid)}" stroke-width="${isFlow ? 1.8 : 1.1}" class="${isFlow ? 'lc-flow-active' : ''}"/>
+        <polygon points="${x2 - 6},42 ${x2},45 ${x2 - 6},48" fill="${isFlow ? GOLD : (isPassed ? pal.ink : pal.ruleMid)}"/>
+      `;
+
+      svgHost.innerHTML = `
+        <svg viewBox="0 0 720 262" width="100%" aria-label="Full-lifecycle training stages from Base Qwen3.5-9B through CPT, Co-SFT, and FDPO RL to SPAR-9B">
+          <!-- Left Anchor: Qwen3.5-9B Base -->
+          <rect x="12" y="18" width="106" height="54" rx="2" fill="${pal.bg}" stroke="${pal.ruleMid}" stroke-width="1"/>
+          <text x="65" y="36" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.8" font-weight="500" fill="${pal.ink}">Qwen3.5-9B</text>
+          <text x="65" y="49" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.9" fill="${pal.muted}">Unmodified Base</text>
+          <text x="65" y="61" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.6" fill="${pal.faint}">0.15% · 68.16% VLM</text>
+
+          ${conn(118, 146, idx === 0, idx > 0)}
+          ${conn(278, 306, idx === 1, idx > 1)}
+          ${conn(438, 466, idx === 2, false)}
+          ${conn(598, 624, idx === 2, false)}
+
+          ${stageSvg}
+
+          <!-- Right Anchor: SPAR-9B -->
+          <rect x="624" y="18" width="84" height="54" rx="2" fill="${idx === 2 ? pal.ink : pal.inset}" stroke="${idx === 2 ? pal.ink : pal.ruleMid}" stroke-width="1.2"/>
+          <text x="666" y="36" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.2" font-weight="600" fill="${idx === 2 ? '#FFFFFF' : pal.ink}">SPAR-9B</text>
+          <text x="666" y="49" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.8" fill="${idx === 2 ? GOLD : pal.muted}">99.5% 0-CoT</text>
+          <text x="666" y="61" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.6" fill="${idx === 2 ? '#D4D4D4' : pal.muted}">73.25% VLM</text>
+
+          <!-- Downward connector from active stage to workbench -->
+          <line x1="${activeCenterX}" y1="76" x2="${activeCenterX}" y2="96" stroke="${GOLD}" stroke-width="1.5" class="lc-flow-active"/>
+          <polygon points="${activeCenterX - 4.5},95 ${activeCenterX},102 ${activeCenterX + 4.5},95" fill="${GOLD}"/>
+          <line x1="12" y1="102" x2="708" y2="102" stroke="${pal.rule}" stroke-width="1"/>
+
+          ${renderWorkbench(key, pal)}
+        </svg>
+      `;
+
+      svgHost.querySelectorAll('[data-lc-hit]').forEach(g => {
+        const pick = () => {
+          elapsed = 0;
+          render(g.getAttribute('data-lc-hit'));
+        };
+        g.addEventListener('click', pick);
+        g.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            pick();
+          }
+        });
+      });
+
+      summaryHost.innerHTML = st.cards.map(c => `
+        <div class="lc-card">
+          <div class="lc-card-k">${c.k}</div>
+          <div class="lc-card-v">${c.v}</div>
+        </div>
+      `).join('');
+
+      if (footCap) footCap.textContent = st.foot;
+      if (jumpLink) {
+        jumpLink.setAttribute('href', st.jumpHref);
+        jumpLink.textContent = st.jumpLabel;
+      }
+    }
+
+    tabs.forEach(t => {
+      t.addEventListener('click', () => {
+        elapsed = 0;
+        render(t.dataset.lcStage);
+      });
+    });
+
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        elapsed = 0;
+        const nextIdx = (ORDER.indexOf(activeKey) + 1) % ORDER.length;
+        render(ORDER[nextIdx]);
+      });
+    }
+
+    if (playBtn) {
+      playBtn.addEventListener('click', () => {
+        playing = !playing;
+        playBtn.textContent = playing ? 'Pause' : 'Play';
+        playBtn.classList.toggle('active', playing);
+        playBtn.setAttribute('aria-pressed', String(playing));
+        lastTs = performance.now();
+      });
+    }
+
+    function tick(now) {
+      const dt = Math.min(120, now - lastTs);
+      lastTs = now;
+      if (playing) {
+        elapsed += dt;
+        if (elapsed >= STAGE_MS) {
+          elapsed = 0;
+          const nextIdx = (ORDER.indexOf(activeKey) + 1) % ORDER.length;
+          render(ORDER[nextIdx]);
+        }
+        if (progFill) {
+          progFill.style.width = `${Math.min(100, (elapsed / STAGE_MS) * 100).toFixed(1)}%`;
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    render('cpt');
+    requestAnimationFrame(tick);
+  }
+
+  /* ========================================================================
      17. SECTION 07 — BIBTEX COPY
      ======================================================================== */
   function copyText(text, onDone) {
@@ -2677,6 +3159,7 @@ ${codeStr.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
     initScrollSpy();
     initDemoStage();
     initParadigmGrid();
+    initMethodLifecycle();
     initMethodTokenizer();
     initMethodCPT();
     initMethodSFT();

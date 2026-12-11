@@ -108,7 +108,7 @@
           <div class="metric-item">
             <div class="metric-val">268 ms</div>
             <div class="metric-label">Real-World 3-cam P50</div>
-            <div class="metric-sub">3&times;640&times;480 &middot; 14-DoF Piper &middot; 8.3&ndash;8.7&times;</div>
+            <div class="metric-sub">3&times;640&times;480 &middot; 1&times; RTX 5090D &middot; 14-DoF Piper</div>
           </div>
         </div>
       </div>
@@ -350,10 +350,10 @@
           <div class="sec-kicker">01 &middot; OVERVIEW</div>
           <h2 class="sec-title">One unmodified VLM, from embodied pre-training to real-time control.</h2>
           <p class="prose">
-            <strong>SPAR</strong> trains a single unmodified <strong>Qwen3.5-9B</strong> vision-language model end-to-end as a native robot-use foundation model &mdash; with zero continuous action heads, zero vocabulary surgery, and zero multimodal forgetting. Our physical data engine converts <strong>~500K real-robot trajectories</strong> across 7 hardware platforms (<strong>~16B</strong> unique robot tokens within <strong>~45B</strong> joint robot&ndash;VLM CPT tokens) and <strong>~550K replay-verified episodes</strong> (7 simulation suites + 8&ndash;16% VLM anchors, up to <strong>278K</strong> context) into native multi-turn action dialogues, before scaling multi-turn online reinforcement learning through <strong>Frontier-Discounted Policy Optimization (FDPO)</strong> to turn slow verbal deliberation into reflexive real-time control.
+            <strong>SPAR</strong> trains an unmodified <strong>Qwen3.5-9B</strong> VLM end-to-end as a native robot-use foundation model &mdash; zero action heads, zero vocabulary surgery, and zero multimodal forgetting. Through three progressive stages &mdash; embodied continual pre-training (<strong>CPT</strong>, ~500K real trajectories), full-episode <strong>Co-SFT</strong> (278K context across 7 suites), and online multi-turn <strong>FDPO RL</strong> &mdash; SPAR internalizes slow chain-of-thought deliberation into reflexive real-time control.
           </p>
           <p class="prose">
-            Without any test-time reasoning scratchpad (0-CoT Fast), SPAR-9B reaches <strong>99.50%</strong> across 2,000 LIBERO episodes, leads flow-head VLAs by <strong>+25.9 pp</strong> on zero-shot OOD LIBERO-Pro (<strong>79.15%</strong>), achieves <strong>2.95&times;</strong> the Full RoboDojo (54 tasks on unseen layouts) performance of PEAR-27B (<strong>12.27%</strong> across <strong>24/54</strong> non-zero tasks), and lifts 16-benchmark general and embodied VLM accuracy by <strong>+5.09 pp</strong> over the unmodified base model. On a single consumer RTX 5090D in <strong>7.8 GiB VRAM</strong>, our co-designed hybrid engine runs LIBERO (2-cam <code>256&times;256</code>, 7-DoF) at <strong>92.0 ms P50 (&gt;10 Hz)</strong>, 3-cam dual-arm RoboDojo/RoboTwin 2.0 at <strong>175.0&ndash;176.0 ms</strong> (<strong>148.7 ms</strong> 3-suite mean), and physical 3-cam <code>640&times;480</code> AgileX Piper control at <strong>267.9&ndash;292.9 ms P50</strong>.
+            In <strong>0-CoT Fast</strong> mode, SPAR-9B reaches <strong>99.50%</strong> on LIBERO-2000 (<strong>+18.9 pp</strong> over proprietary <strong>GPT-6 Astra Max</strong>, <strong>+25.1 pp</strong> over <strong>PEAR-27B</strong>), leads <strong>&pi;<sub>0.5</sub></strong> by <strong>+25.9 pp</strong> on OOD LIBERO-Pro (<strong>79.15%</strong>), achieves <strong>2.95&times;</strong> PEAR-27B on Full RoboDojo (<strong>12.27%</strong>, <strong>24/54</strong> tasks), and lifts 16-benchmark VLM accuracy by <strong>+5.09 pp</strong>. On a single <strong>RTX 5090D</strong> (<strong>7.8 GiB</strong>), it runs closed-loop control at <strong>92.0 ms (&gt;10 Hz)</strong> on LIBERO and <strong>268 ms P50</strong> on physical 3-cam Piper robots.
           </p>
         </section>
 
@@ -495,20 +495,59 @@
               <ul class="p-rows">
                 <li><span>LIBERO 0-CoT</span><span class="p-val is-accent">99.50%</span></li>
                 <li><span>16-Bmk VLM</span><span class="p-val is-accent">73.25% (+5.09)</span></li>
-                <li><span>OOD Pro</span><span class="p-val is-accent">79.15% (+25.9)</span></li>
+                <li><span>OOD Pro</span><span class="p-val is-accent">79.15% (+25.9 vs &pi;<sub>0.5</sub>)</span></li>
                 <li><span>LIBERO 2-cam</span><span class="p-val is-accent">92.0 ms (&gt;10 Hz)</span></li>
               </ul>
             </div>
           </div>
         </section>
 
-        <!-- 03 · FULL-LIFECYCLE METHOD (4 ANIMATED INTERACTIVE PLATES) -->
+        <!-- 03 · FULL-LIFECYCLE METHOD (OVERVIEW ANIMATION + 4 INTERACTIVE PLATES) -->
         <section class="essay-section" id="method">
           <div class="sec-kicker">03 &middot; FULL-LIFECYCLE METHOD</div>
           <h2 class="sec-title">Four progressive stages inside one unmodified 9B foundation model.</h2>
           <p class="prose">
-            Every stage operates strictly inside the native vision&ndash;text interface of Qwen3.5-9B &mdash; zero action heads, zero discrete action tokens, and zero vocabulary edits. Step through all four interactive modules below to inspect how raw hardware streams become reflexive closed-loop control.
+            Every stage operates strictly inside the native vision&ndash;text interface of Qwen3.5-9B &mdash; zero action heads, zero discrete action tokens, and zero vocabulary edits. Watch the live three-stage pipeline animation below to see what <strong>CPT</strong>, <strong>Co-SFT</strong>, and <strong>Online FDPO RL</strong> each contribute, then step through modules 3.1&ndash;3.4 to inspect the underlying mechanisms.
           </p>
+
+          <!-- ============================================================
+               3.0 INTERACTIVE 3-STAGE LIFECYCLE ANIMATION (CPT -> CO-SFT -> RL)
+               ============================================================ -->
+          <div class="lifecycle-plate" id="method-lifecycle" aria-label="Animated three-stage SPAR training lifecycle: CPT, Co-SFT, and Online FDPO RL">
+            <div class="mplate-head">
+              <div>
+                <div class="mplate-kicker">PIPELINE ANIMATION &middot; CPT &rarr; CO-SFT &rarr; ONLINE RL</div>
+                <h3 class="mplate-title">What each training stage builds inside one unmodified Qwen3.5-9B</h3>
+              </div>
+              <div class="mplate-meta">Zero action heads &middot; Zero vocab surgery</div>
+            </div>
+
+            <div class="mplate-bar">
+              <div class="mplate-tabs" role="tablist" aria-label="Full-lifecycle training stages">
+                <button class="mplate-tab active" role="tab" aria-selected="true" type="button" data-lc-stage="cpt">1. Embodied CPT</button>
+                <button class="mplate-tab" role="tab" aria-selected="false" type="button" data-lc-stage="sft">2. Multi-Source Co-SFT</button>
+                <button class="mplate-tab" role="tab" aria-selected="false" type="button" data-lc-stage="rl">3. Online FDPO RL</button>
+              </div>
+              <div class="mplate-ctrls">
+                <button class="ctrl-btn active" id="lc-play-btn" type="button" aria-pressed="true">Pause</button>
+                <span class="ctrl-dot">&middot;</span>
+                <button class="ctrl-btn" id="lc-next-btn" type="button">Next Stage &rarr;</button>
+              </div>
+            </div>
+
+            <div class="lc-progress-rail" aria-hidden="true">
+              <div class="lc-progress-fill" id="lc-progress-fill"></div>
+            </div>
+
+            <div class="lc-svg-host" id="lc-svg-host"></div>
+
+            <div class="lc-summary-grid" id="lc-summary-grid"></div>
+
+            <div class="lc-foot-bar">
+              <span id="lc-foot-caption"></span>
+              <a class="lc-jump-link" id="lc-jump-link" href="#method-cpt">Deep-dive 3.2 CPT &darr;</a>
+            </div>
+          </div>
 
           <!-- ============================================================
                3.1 DATA ENGINE & 4-STAGE PHYSICAL SETPOINT TOKENIZER
