@@ -1,0 +1,142 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: pear <pear@localhost>
+Date: Mon, 17 Sep 2001 00:00:00 +0000
+Subject: [PATCH] [fsdp] fix: support pageable host memory for checkpoint
+ inputs
+
+---
+ .../test_checkpoint_input_offload_on_gpu.py      | 11 +++++++++++
+ verl/trainer/config/model/hf_model.yaml          |  3 +++
+ verl/utils/activation_offload.py                 | 16 +++++++++++-----
+ verl/workers/config/model.py                     |  1 +
+ verl/workers/engine/fsdp/transformer_impl.py     |  7 ++++++-
+ 5 files changed, 32 insertions(+), 6 deletions(-)
+
+diff --git a/tests/utils/test_checkpoint_input_offload_on_gpu.py b/tests/utils/test_checkpoint_input_offload_on_gpu.py
+index b2cf46b11f471e96dbf3cff4a1c7d9f6e1d33b58..da6d8e36c2fc472be0f2b986c131b4030b81feab 100644
+--- a/tests/utils/test_checkpoint_input_offload_on_gpu.py
++++ b/tests/utils/test_checkpoint_input_offload_on_gpu.py
+@@ -1,4 +1,5 @@
+ import functools
++from unittest.mock import call, patch
+ 
+ import pytest
+ import torch
+@@ -52,3 +53,13 @@ def test_the_offloaded_inputs_give_the_same_gradients():
+     assert all(torch.equal(a, b) for a, b in zip(expected, gradients, strict=True))
+     assert packed.count(torch.Size([TOKENS, WIDTH])) == LAYERS  # every block's input went through the hooks
+     assert offload.pending == []  # and came back exactly once
++
++
++def test_pageable_checkpoint_inputs_use_unpinned_host_memory_and_preserve_gradients():
++    expected, _ = Run.gradients(None)
++    with patch.object(torch.autograd.graph, "save_on_cpu", wraps=torch.autograd.graph.save_on_cpu) as save_on_cpu:
++        gradients, packed = Run.gradients(CheckpointInputOffload(pin_memory=False))
++
++    assert save_on_cpu.call_args_list == [call(pin_memory=False)] * LAYERS
++    assert packed == []
++    assert all(torch.equal(a, b) for a, b in zip(expected, gradients, strict=True))
+diff --git a/verl/trainer/config/model/hf_model.yaml b/verl/trainer/config/model/hf_model.yaml
+index 38d57d690741c986589fae0fd2f596d7cb345073..2cd29580cf49219a3f2be51448cca9b58bbcfa07 100644
+--- a/verl/trainer/config/model/hf_model.yaml
++++ b/verl/trainer/config/model/hf_model.yaml
+@@ -41,6 +41,9 @@ gradient_checkpointing_retain_attention: False
+ # whether to enable activation offload. Only valid when we use hf model definition
+ enable_activation_offload: False
+ 
++# Use pageable host memory for FSDP2 checkpoint inputs when a host's pinned-memory budget is limited.
++activation_offload_pin_memory: True
++
+ # whether to use remove padding. Only valid when we use hf model definition
+ use_remove_padding: True
+ 
+diff --git a/verl/utils/activation_offload.py b/verl/utils/activation_offload.py
+index 5c0c78e949895cbeabe93cdd775d830b7ba0b13e..0f179dced6e619000688e1f2ff68a5f70f87beb7 100644
+--- a/verl/utils/activation_offload.py
++++ b/verl/utils/activation_offload.py
+@@ -509,13 +509,14 @@ class OffloadedTensor:
+ 
+ 
+ class CheckpointInputOffload:
+-    """The inputs each checkpointed layer keeps for its recompute, held in pinned host memory until its backward."""
++    """Keep checkpoint inputs on the host until each layer's backward."""
+ 
+     # with gradient checkpointing these inputs are all that outlives a layer's forward; the copies run on their own
+     # streams, and the backward fetches each one while the layer after it still computes
+     MIN_BYTES = 1 << 20  # smaller tensors stay on the device: their copies would cost more than they free
+ 
+-    def __init__(self):
++    def __init__(self, pin_memory=True):
++        self.pin_memory = pin_memory
+         self.copy_out = get_torch_device().Stream()
+         self.copy_in = get_torch_device().Stream()
+         self.pending = []  # offloaded, not yet unpacked, in the order the forward saved them
+@@ -529,7 +530,11 @@ class CheckpointInputOffload:
+ 
+     def checkpoint(self, checkpoint, function, *args, **kwargs):
+         # the checkpoint saves its inputs under these hooks, then pushes its own for what the layer saves inside
+-        with torch.autograd.graph.saved_tensors_hooks(self.pack, self.unpack):
++        if self.pin_memory:
++            hooks = torch.autograd.graph.saved_tensors_hooks(self.pack, self.unpack)
++        else:
++            hooks = torch.autograd.graph.save_on_cpu(pin_memory=False)
++        with hooks:
+             return checkpoint(function, *args, **kwargs)
+ 
+     def pack(self, tensor: torch.Tensor):
+@@ -574,7 +579,7 @@ class CheckpointInputOffload:
+             saved.copied_in.record()
+ 
+ 
+-def enable_activation_offloading(model, strategy, enable_ckpt=False):
++def enable_activation_offloading(model, strategy, enable_ckpt=False, pin_memory=True):
+     """
+     Enable activation offloading for the model. It groups activations by TransformerLayer and offloads activation
+     groups asynchronously. This means that the offloading of the i-th activation group and the computation of the i+1-th
+@@ -584,6 +589,7 @@ def enable_activation_offloading(model, strategy, enable_ckpt=False):
+         model: the model to enable activation offloading
+         strategy: the training strategy of the model, such as "fsdp"
+         enable_ckpt: whether activation checkpointing(also called gradient checkpointing) has been enabled for the model
++        pin_memory: whether to keep FSDP2 checkpoint inputs in pinned host memory
+ 
+     Note:
+         For best efficiency, activation offloading is usually combined with activation checkpointing. However, this
+@@ -599,7 +605,7 @@ def enable_activation_offloading(model, strategy, enable_ckpt=False):
+     if strategy == "fsdp2" and enable_ckpt:
+         # the per-layer groups below read each FSDP unit's parameters as plain tensors in its pre-forward, which a unit
+         # nesting others (an fp32 vision tower around its blocks) holds as sharded DTensors without storage there
+-        CheckpointInputOffload().install(model)
++        CheckpointInputOffload(pin_memory=pin_memory).install(model)
+         return
+     layers = []
+ 
+diff --git a/verl/workers/config/model.py b/verl/workers/config/model.py
+index ebcd34094219dc602631c0be81b403738a9258ea..59d993a06188a2297ad84a700e75d80a937b61fa 100644
+--- a/verl/workers/config/model.py
++++ b/verl/workers/config/model.py
+@@ -119,6 +119,7 @@ class HFModelConfig(BaseConfig):
+     enable_gradient_checkpointing: bool = True
+     gradient_checkpointing_retain_attention: bool = False
+     enable_activation_offload: bool = False
++    activation_offload_pin_memory: bool = True
+ 
+     use_remove_padding: bool = True
+ 
+diff --git a/verl/workers/engine/fsdp/transformer_impl.py b/verl/workers/engine/fsdp/transformer_impl.py
+index a970643713008c0217fb31e5a34db92161facb4d..1f145e00a8a1cbcfb0fbb3dd214f719478d59c7c 100644
+--- a/verl/workers/engine/fsdp/transformer_impl.py
++++ b/verl/workers/engine/fsdp/transformer_impl.py
+@@ -492,7 +492,12 @@ class FSDPEngine(BaseEngine):
+ 
+         if self.model_config.enable_activation_offload:
+             enable_gradient_checkpointing = self.model_config.enable_gradient_checkpointing
+-            enable_activation_offloading(module, self.engine_config.strategy, enable_gradient_checkpointing)
++            enable_activation_offloading(
++                module,
++                self.engine_config.strategy,
++                enable_gradient_checkpointing,
++                pin_memory=self.model_config.activation_offload_pin_memory,
++            )
+ 
+         if torch.distributed.get_world_size() == 1 and fsdp_version(module) == 1:
+             FSDP.set_state_dict_type(

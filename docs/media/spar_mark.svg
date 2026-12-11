@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="SPAR Gripper Braces">
+
+    <!-- Left chamfered JSON brace / parallel-jaw gripper finger -->
+    <path d="M23.5 10 H16.5 L12.5 14 V25.2 L7 32 L12.5 38.8 V50 L16.5 54 H23.5"
+          fill="none" stroke="#111315" stroke-width="4.6" stroke-linecap="square" stroke-linejoin="miter"/>
+    <!-- Left subtle inner gripper contact pad -->
+    <line x1="20.5" y1="24.5" x2="20.5" y2="39.5" stroke="#8A929B" stroke-width="2.6" stroke-linecap="square"/>
+    <!-- Right chamfered JSON brace / parallel-jaw gripper finger -->
+    <path d="M40.5 10 H47.5 L51.5 14 V25.2 L57 32 L51.5 38.8 V50 L47.5 54 H40.5"
+          fill="none" stroke="#111315" stroke-width="4.6" stroke-linecap="square" stroke-linejoin="miter"/>
+    <!-- Right subtle inner gripper contact pad -->
+    <line x1="43.5" y1="24.5" x2="43.5" y2="39.5" stroke="#8A929B" stroke-width="2.6" stroke-linecap="square"/>
+    <!-- Grasped physical setpoint diamond -->
+    <rect x="27" y="27" width="10" height="10" rx="1.1" transform="rotate(45 32 32)" fill="#C98A00"/>
+    
+</svg>

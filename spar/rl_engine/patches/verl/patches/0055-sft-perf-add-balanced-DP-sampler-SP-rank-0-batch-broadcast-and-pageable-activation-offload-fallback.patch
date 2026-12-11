@@ -1,0 +1,292 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: pear <pear@localhost>
+Date: Mon, 17 Sep 2001 00:00:00 +0000
+Subject: [PATCH] [sft] perf: add balanced DP sampler, SP rank-0 batch
+ broadcast, and pageable activation offload fallback
+
+---
+ verl/trainer/sft_trainer.py      | 209 +++++++++++++++++++++++++++++--
+ verl/utils/activation_offload.py |  10 +-
+ 2 files changed, 203 insertions(+), 16 deletions(-)
+
+diff --git a/verl/trainer/sft_trainer.py b/verl/trainer/sft_trainer.py
+index 393a3f698d2ddcae1ac396be4b893609672891bf..a19f723567509f21645eda4a582091d9c113dd1a 100644
+--- a/verl/trainer/sft_trainer.py
++++ b/verl/trainer/sft_trainer.py
+@@ -47,6 +47,57 @@ logger = logging.getLogger(__file__)
+ logger.setLevel(os.getenv("VERL_SFT_LOGGING_LEVEL", "WARN"))
+ 
+ 
++class _BalancedDistributedSampler(torch.utils.data.Sampler):
++    """Length-matched DP-aligned tuple shuffling: sorts episodes by estimated length, groups adjacent
++    ``num_replicas`` episodes into tuples of nearly identical length, randomly shuffles those tuples
++    each epoch, and deals each tuple across all DP ranks (with random rank permutation per tuple).
++    Every global batch retains the full length/source mix while keeping DP token imbalance ~1.00x."""
++
++    def __init__(
++        self,
++        estimated_lengths: list[int],
++        global_batch_size: int,
++        num_replicas: int,
++        rank: int,
++        seed: int = 0,
++        drop_last: bool = True,
++    ):
++        self.estimated_lengths = estimated_lengths
++        self.global_batch_size = global_batch_size
++        self.num_replicas = num_replicas
++        self.rank = rank
++        self.seed = seed
++        self.drop_last = drop_last
++        self.epoch = 0
++        self.num_batches = len(estimated_lengths) // global_batch_size
++        self.per_rank_bs = global_batch_size // num_replicas
++
++    def set_epoch(self, epoch: int) -> None:
++        self.epoch = epoch
++
++    def __len__(self) -> int:
++        return self.num_batches * self.per_rank_bs
++
++    def __iter__(self):
++        g = torch.Generator()
++        g.manual_seed(self.seed + self.epoch)
++        n_total = self.num_batches * self.global_batch_size
++        # Slight tie-breaking shuffle before sorting by length so identical-length episodes mix across epochs.
++        rand_order = torch.randperm(len(self.estimated_lengths), generator=g).tolist()
++        sorted_ids = sorted(rand_order, key=lambda idx: self.estimated_lengths[idx])[:n_total]
++        # Form tuples of size num_replicas with matched lengths, then shuffle tuples across batches.
++        n_tuples = n_total // self.num_replicas
++        tuples = [sorted_ids[t * self.num_replicas : (t + 1) * self.num_replicas] for t in range(n_tuples)]
++        tuple_perm = torch.randperm(n_tuples, generator=g).tolist()
++        # Randomly permute DP rank assignment per tuple so no rank consistently gets the slightly longer element.
++        indices: list[int] = []
++        for t_idx in tuple_perm:
++            grp = tuples[t_idx]
++            rank_perm = torch.randperm(self.num_replicas, generator=g).tolist()
++            indices.append(grp[rank_perm[self.rank]])
++        return iter(indices)
++
++
+ class SFTTrainer:
+     def __init__(
+         self,
+@@ -233,20 +284,42 @@ class SFTTrainer:
+         dp_rank = self.engine.get_data_parallel_rank()
+         dp_size = self.engine.get_data_parallel_size()
+ 
+-        self.train_sampler = DistributedSampler(
+-            self.train_dataset, shuffle=True, num_replicas=dp_size, rank=dp_rank, drop_last=True
+-        )
+-
+         self.global_batch_size = config.data.train_batch_size
+         self.train_batch_size_per_dp = self.global_batch_size // dp_size
++
++        balance_dp_token = bool(config.data.get("balance_dp_token", False))
++        estimated_lengths = getattr(self.train_dataset, "estimated_lengths", None)
++        if balance_dp_token and estimated_lengths is not None and dp_size > 1:
++            self.train_sampler = _BalancedDistributedSampler(
++                estimated_lengths=estimated_lengths,
++                global_batch_size=self.global_batch_size,
++                num_replicas=dp_size,
++                rank=dp_rank,
++                seed=int(config.trainer.get("seed", 0) or 0),
++                drop_last=True,
++            )
++        else:
++            self.train_sampler = DistributedSampler(
++                self.train_dataset, shuffle=True, num_replicas=dp_size, rank=dp_rank, drop_last=True
++            )
++
+         self.collate_fn = SFTTensorCollator(config.data.pad_mode)
+ 
++        # In Ulysses SP, all SP ranks in the same DP group need the identical batch.
++        # Only SP rank 0 loads/decodes from disk (with background prefetch via num_workers),
++        # and broadcasts the batch to the other SP ranks over CPU/Gloo or NCCL — avoiding
++        # SP_SIZE x redundant JPEG decoding and /dev/shm pressure.
++        sp_group = getattr(self.engine, "ulysses_parallel_group", None)
++        sp_size = getattr(self.engine, "ulysses_sequence_parallel_size", 1)
++        self._broadcast_sp_batch = bool(config.data.get("broadcast_sp_batch", False)) and sp_size > 1 and sp_group is not None
++        self._is_sp_loader = (not self._broadcast_sp_batch) or (torch.distributed.get_rank(sp_group) == 0)
++
+         self.train_dataloader = StatefulDataLoader(
+             dataset=self.train_dataset,
+             batch_size=self.train_batch_size_per_dp,
+             sampler=self.train_sampler,
+             collate_fn=self.collate_fn,
+-            num_workers=self.config.data.num_workers,
++            num_workers=self.config.data.num_workers if self._is_sp_loader else 0,
+             pin_memory=False,
+             drop_last=True,
+             pin_memory_device=device_name,
+@@ -305,6 +378,107 @@ class SFTTrainer:
+         batch_seqlens = output_tensor.tolist()
+         return batch_seqlens
+ 
++    def _broadcast_batch_within_sp(self, data: dict | None) -> dict:
++        """Broadcast a collated SFT batch from SP rank 0 to all ranks in the Ulysses SP group via NCCL.
++        Avoids SP_SIZE x redundant image decoding and tokenization on CPU."""
++        sp_group = self.engine.ulysses_parallel_group
++        sp_src = torch.distributed.get_global_rank(sp_group, 0)
++        is_src = torch.distributed.get_rank(sp_group) == 0
++        device = self.device_name
++
++        if is_src:
++            # Pack nested tensors and multi_modal_inputs into flat GPU tensors + lightweight metadata.
++            input_ids = data["input_ids"]
++            position_ids = data["position_ids"]
++            loss_mask = data["loss_mask"]
++            offsets = input_ids.offsets().to(dtype=torch.int64, device=device)
++            ids_vals = input_ids.values().contiguous().to(device=device)
++            pos_vals = position_ids.values().contiguous().to(device=device)
++            mask_vals = loss_mask.values().contiguous().to(device=device)
++
++            mm_list = [x.data for x in data["multi_modal_inputs"]]
++            mm_meta = []
++            mm_tensors = []
++            for item in mm_list:
++                if item is None:
++                    mm_meta.append(None)
++                    continue
++                item_meta = {}
++                for k, v in item.items():
++                    item_meta[k] = (tuple(v.shape), str(v.dtype).replace("torch.", ""))
++                    mm_tensors.append(v.contiguous().to(device=device))
++                mm_meta.append(item_meta)
++
++            header = [
++                {
++                    "offsets_len": int(offsets.numel()),
++                    "ids_shape": tuple(ids_vals.shape),
++                    "ids_dtype": str(ids_vals.dtype).replace("torch.", ""),
++                    "pos_shape": tuple(pos_vals.shape),
++                    "pos_dtype": str(pos_vals.dtype).replace("torch.", ""),
++                    "mask_shape": tuple(mask_vals.shape),
++                    "mask_dtype": str(mask_vals.dtype).replace("torch.", ""),
++                    "mm_meta": mm_meta,
++                }
++            ]
++        else:
++            header = [None]
++
++        torch.distributed.broadcast_object_list(header, src=sp_src, group=sp_group)
++        h = header[0]
++
++        if not is_src:
++            offsets = torch.empty(h["offsets_len"], dtype=torch.int64, device=device)
++            ids_vals = torch.empty(h["ids_shape"], dtype=getattr(torch, h["ids_dtype"]), device=device)
++            pos_vals = torch.empty(h["pos_shape"], dtype=getattr(torch, h["pos_dtype"]), device=device)
++            mask_vals = torch.empty(h["mask_shape"], dtype=getattr(torch, h["mask_dtype"]), device=device)
++            mm_tensors = []
++            for item_meta in h["mm_meta"]:
++                if item_meta is None:
++                    continue
++                for k, (shape, dtype_str) in item_meta.items():
++                    mm_tensors.append(torch.empty(shape, dtype=getattr(torch, dtype_str), device=device))
++
++        torch.distributed.broadcast(offsets, src=sp_src, group=sp_group)
++        torch.distributed.broadcast(ids_vals, src=sp_src, group=sp_group)
++        torch.distributed.broadcast(pos_vals, src=sp_src, group=sp_group)
++        torch.distributed.broadcast(mask_vals, src=sp_src, group=sp_group)
++        for t in mm_tensors:
++            torch.distributed.broadcast(t, src=sp_src, group=sp_group)
++
++        if is_src:
++            return data
++
++        offsets_cpu = offsets.cpu()
++        ids_cpu = ids_vals.cpu()
++        pos_cpu = pos_vals.cpu()
++        mask_cpu = mask_vals.cpu()
++        offs = offsets_cpu.tolist()
++        ids_list = [ids_cpu[offs[i] : offs[i + 1]] for i in range(len(offs) - 1)]
++        pos_list = [pos_cpu[:, offs[i] : offs[i + 1]] if pos_cpu.dim() == 2 else pos_cpu[offs[i] : offs[i + 1]] for i in range(len(offs) - 1)]
++        mask_list = [mask_cpu[offs[i] : offs[i + 1]] for i in range(len(offs) - 1)]
++
++        mm_items = []
++        cursor = 0
++        for item_meta in h["mm_meta"]:
++            if item_meta is None:
++                mm_items.append(NonTensorData(None))
++            else:
++                d = {}
++                for k in item_meta:
++                    d[k] = mm_tensors[cursor].cpu()
++                    cursor += 1
++                mm_items.append(NonTensorData(d))
++
++        from verl.utils.tensordict_utils import nested_tensor_from_tensor_list
++
++        return {
++            "input_ids": torch.nested.as_nested_tensor(ids_list, layout=torch.jagged),
++            "position_ids": nested_tensor_from_tensor_list(pos_list) if pos_list[0].dim() >= 2 else torch.nested.as_nested_tensor(pos_list, layout=torch.jagged),
++            "loss_mask": torch.nested.as_nested_tensor(mask_list, layout=torch.jagged),
++            "multi_modal_inputs": torch.stack(mm_items, dim=0),
++        }
++
+     def fit(self):
+         is_logging = self.engine.is_mp_src_rank_with_outputs() and self.engine.get_data_parallel_rank() == 0
+ 
+@@ -359,15 +533,24 @@ class SFTTrainer:
+             aggressive_empty_cache(force_sync=True)
+             log_gpu_memory_usage(f"rank {self.rank}: At start of epoch {epoch}", logger=logger)
+ 
+-            for step_in_epoch, data in enumerate(
+-                tqdm(
+-                    self.train_dataloader,
+-                    initial=global_step % self.steps_per_epoch if epoch == start_epoch else 0,
+-                    total=self.steps_per_epoch,
+-                    desc=f"Epoch {epoch + 1}/{self.config.trainer.total_epochs}",
+-                    disable=not is_logging,
++            if self._is_sp_loader:
++                batch_iter = iter(
++                    tqdm(
++                        self.train_dataloader,
++                        initial=global_step % self.steps_per_epoch if epoch == start_epoch else 0,
++                        total=self.steps_per_epoch,
++                        desc=f"Epoch {epoch + 1}/{self.config.trainer.total_epochs}",
++                        disable=not is_logging,
++                    )
+                 )
+-            ):
++            else:
++                # Non-loader SP ranks receive the batch from SP rank 0 via _broadcast_batch_within_sp.
++                remaining = self.steps_per_epoch - (global_step % self.steps_per_epoch if epoch == start_epoch else 0)
++                batch_iter = (None for _ in range(remaining))
++
++            for step_in_epoch, data in enumerate(batch_iter):
++                if self._broadcast_sp_batch:
++                    data = self._broadcast_batch_within_sp(data)
+                 global_step += 1
+ 
+                 # construct tensordict
+diff --git a/verl/utils/activation_offload.py b/verl/utils/activation_offload.py
+index 0f179dced6e619000688e1f2ff68a5f70f87beb7..ca91641a4fa937633930bfe25eef5145c82405cb 100644
+--- a/verl/utils/activation_offload.py
++++ b/verl/utils/activation_offload.py
+@@ -515,7 +515,7 @@ class CheckpointInputOffload:
+     # streams, and the backward fetches each one while the layer after it still computes
+     MIN_BYTES = 1 << 20  # smaller tensors stay on the device: their copies would cost more than they free
+ 
+-    def __init__(self, pin_memory=True):
++    def __init__(self, pin_memory=True, max_host_bytes=None):
+         self.pin_memory = pin_memory
+         self.copy_out = get_torch_device().Stream()
+         self.copy_in = get_torch_device().Stream()
+@@ -540,10 +540,14 @@ class CheckpointInputOffload:
+     def pack(self, tensor: torch.Tensor):
+         if not tensor.is_cuda or not tensor.is_contiguous() or tensor.numel() * tensor.element_size() < self.MIN_BYTES:
+             return tensor
+-        host = torch.empty(tensor.shape, dtype=tensor.dtype, pin_memory=True)
++        try:
++            host = torch.empty(tensor.shape, dtype=tensor.dtype, pin_memory=True)
++        except RuntimeError:
++            # Fallback to pageable host memory if pinned memory quota is exhausted.
++            host = torch.empty(tensor.shape, dtype=tensor.dtype, pin_memory=False)
+         self.copy_out.wait_stream(get_torch_device().current_stream())
+         with get_torch_device().stream(self.copy_out):
+-            host.copy_(tensor, non_blocking=True)
++            host.copy_(tensor, non_blocking=host.is_pinned())
+             copied_out = get_torch_device().Event()
+             copied_out.record()
+         tensor.record_stream(self.copy_out)  # its memory is reused only after the copy out

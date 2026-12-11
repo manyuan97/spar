@@ -1,0 +1,3 @@
+# actor_rollout_ref.rollout.agent.agent_loop_config_path; verl instantiates the entry with hydra.
+- name: spar_agent
+  _target_: spar.rl_engine.agent_loop.agent_loop.SparAgentLoop

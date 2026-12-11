@@ -1,0 +1,23 @@
+SPAR (Scalable Physical-Agentic Reasoning)
+Copyright contributors to the SPAR project
+
+This product includes software derived from PEAR (https://github.com/mit-han-lab/pear),
+Copyright contributors to the PEAR project, licensed under the Apache License, Version 2.0:
+  - spar/rl_engine/ (distributed FSDP2/Ulysses training engine, Qwen3.5 kernels,
+    asynchronous vLLM rollout server, multi-turn agent loop, and simulator process pool)
+  - spar/training/ (pre-packed multimodal CPT reader and multi-turn Co-SFT episode dataset)
+Modified and extended for SPAR's step-stratified CPT curriculum, 278K full-episode Co-SFT,
+and Frontier-Discounted Policy Optimization (FDPO) with Self-Calibrating Adaptive Horizons (SCAH).
+
+This product includes software derived from verl (https://github.com/volcengine/verl),
+Copyright 2023-2024 Bytedance Ltd. and/or its affiliates, licensed under the Apache License, Version 2.0:
+  - spar/rl_engine/patches/verl/ contains patch series applied against upstream verl commit
+    8e03c039f9a70750490c93196b759b332fc029fd.
+
+This product includes software derived from vLLM (https://github.com/vllm-project/vllm),
+Copyright contributors to the vLLM project, licensed under the Apache License, Version 2.0:
+  - spar/rl_engine/rollout/top_p.py derives from vLLM's vllm/v1/sample/ops/topk_topp_triton.py
+    and retains its upstream copyright notice.
+
+This product integrates optionally with LMCache (https://github.com/LMCache/LMCache),
+licensed under the Apache License, Version 2.0, for multi-turn KV-cache offloading.

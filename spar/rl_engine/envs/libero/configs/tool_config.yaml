@@ -1,0 +1,7 @@
+# Tool config for actor_rollout_ref.rollout.multi_turn.tool_config_path: LIBERO benchmark family.
+tools:
+  - class_name: spar.rl_engine.envs.tool.EnvironmentTool
+    config:
+      type: native
+      env_class: spar.rl_engine.envs.libero.env.LiberoEnv
+      log_dir: ${oc.env:SPAR_LOG_DIR}

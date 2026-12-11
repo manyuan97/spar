@@ -1,0 +1,48 @@
+# Stage 2: Multi-Task Embodied & VLM Co-SFT (SPAR Section 3.2)
+# Runnable launcher: examples/train/stage2_cosft/run_cosft.sh
+# Dataset class:     spar.training.sft_dataset.EpisodeSFTDataset
+# FSDP2 engine:      spar.rl_engine.trainer.config.SparFSDPEngineConfig
+
+launcher:
+  script: examples/train/stage2_cosft/run_cosft.sh
+  trainer_module: verl.trainer.sft_trainer
+  dataset_cls: spar.training.sft_dataset.EpisodeSFTDataset
+  engine_config: spar.rl_engine.trainer.config.SparFSDPEngineConfig
+  training_kernels: spar.rl_engine.models.qwen3_5.trainer.training_kernels.Qwen3_5TrainingKernels
+
+model:
+  init_checkpoint: manyuan97/SPAR-9B-CPT
+  max_context_tokens: 278528
+  ulysses_sequence_parallel: 8
+  fast_vision_bf16: true
+  broadcast_sp_batch: true
+
+data_mixture:
+  total_episodes: 550000
+  robot_suites_ratio: 0.88  # 84-92% verified multi-source robot episodes
+  vlm_anchors_ratio: 0.12   # 8-16% 2D pointing, spatial reasoning, and text anchors
+  robot_suites:
+    - libero
+    - robodojo
+    - robocasa_24
+    - robotwin_2
+    - bridgedata_v2
+    - fractal
+    - calvin
+  reasoning_modes:
+    think_compact_kinematic_cot: 0.50  # ~22 tokens/turn
+    zero_cot_fast: 0.50                # empty <think>\n\n</think>
+
+curation:
+  closed_loop_physics_replay: true
+  drop_failed_replays: true
+  mask_contact_jammed_turns: true  # history preserved, cross-entropy loss_mask=0
+  photometric_jitter_prob: 0.50
+  geometric_crop: false            # strictly disabled to preserve 3D projection
+
+optimizer:
+  type: adamw
+  lr: 1.0e-5
+  lr_vit_scale: 0.25
+  scheduler: cosine
+  warmup_ratio: 0.05

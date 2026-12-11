@@ -1,0 +1,761 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: pear <pear@localhost>
+Date: Mon, 17 Sep 2001 00:00:00 +0000
+Subject: [PATCH] [sft, fsdp, model] perf: LPT step packing, GPU SP mm
+ broadcast, ViT cost shard, bounded no_sync, and pooled activation offload
+
+---
+ verl/models/transformers/qwen3_5.py          |  41 ++++-
+ verl/trainer/sft_trainer.py                  | 153 ++++++++++++++++++-
+ verl/utils/activation_offload.py             | 135 +++++++++++++---
+ verl/utils/seqlen_balancing.py               |  38 ++++-
+ verl/workers/engine/base.py                  |  14 ++
+ verl/workers/engine/fsdp/transformer_impl.py |  77 +++++++++-
+ 6 files changed, 421 insertions(+), 37 deletions(-)
+
+diff --git a/verl/models/transformers/qwen3_5.py b/verl/models/transformers/qwen3_5.py
+index 325cb182eeea87b648625606961ec0323450efe2..f07c6a62990362cc00f8cf6afd733f7c8cfa6383 100644
+--- a/verl/models/transformers/qwen3_5.py
++++ b/verl/models/transformers/qwen3_5.py
+@@ -521,6 +521,45 @@ class _GatherVisionFeatures(torch.autograd.Function):
+         return gradient.narrow(0, start, ctx.sizes[ctx.rank]).to(dtype=ctx.dtype, copy=True), None, None
+ 
+ 
++# Per-image cost of the vision tower relative to its GEMMs: attention adds 4*p^2*hidden per layer against the GEMMs'
++# 2*p*(4*hidden^2 + 2*hidden*intermediate), i.e. a factor (1 + p / ATTN_KNEE) with ATTN_KNEE ~ 6600 for Qwen3.5's ViT.
++_VISION_ATTN_KNEE = 6600.0
++
++
++def _vision_shard_boundaries(offsets: list[int], world: int) -> list[int]:
++    """Contiguous image ranges [b_r, b_{r+1}) per SP rank, every rank at least one image.
++
++    VERL_VISION_SHARD=count: equal image counts (the original split). Default (cost): balance the estimated compute
++    p*(1 + p/knee) of every rank, so mixed-resolution episodes do not leave seven ranks waiting at every block's FSDP
++    collective for the one rank that drew the large images. Only the split changes; every image is still encoded whole
++    by exactly one rank and the gathered features keep their order.
++    """
++    n = len(offsets) - 1
++    if os.environ.get("VERL_VISION_SHARD", "cost") == "count" or n <= world:
++        return [n * rank // world for rank in range(world + 1)]
++    cum = [0.0]
++    for i in range(n):
++        p = offsets[i + 1] - offsets[i]
++        cum.append(cum[-1] + p * (1.0 + p / _VISION_ATTN_KNEE))
++    total = cum[-1]
++    bounds = [0]
++    j = 0
++    for r in range(1, world):
++        target = total * r / world
++        # first boundary whose prefix cost reaches the target, keeping >= 1 image for this and every later rank
++        lo = bounds[-1] + 1
++        hi = n - (world - r)
++        j = max(j, lo)
++        while j < hi and cum[j] < target:
++            j += 1
++        # pick the closer of j-1 / j to the target
++        if j - 1 >= lo and abs(cum[j - 1] - target) <= abs(cum[j] - target):
++            j -= 1
++        bounds.append(j)
++    bounds.append(n)
++    return bounds
++
++
+ def patch_vision_model_for_ulysses_sharding(model_class: type):
+     """Each Ulysses SP rank encodes a share of whole images and the features are all-gathered."""
+     original_forward = model_class.forward
+@@ -536,7 +575,7 @@ def patch_vision_model_for_ulysses_sharding(model_class: type):
+         if world == 1 or grid_thw.shape[0] < world or kwargs or hidden_states.shape[0] != offsets[-1]:
+             return original_forward(self, hidden_states, grid_thw=grid_thw, **kwargs)
+ 
+-        boundaries = [grid_thw.shape[0] * rank // world for rank in range(world + 1)]
++        boundaries = _vision_shard_boundaries(offsets, world)
+         sizes = tuple(offsets[end] - offsets[start] for start, end in zip(boundaries[:-1], boundaries[1:], strict=True))
+         first, last = boundaries[dist.get_rank(group)], boundaries[dist.get_rank(group) + 1]
+         output = original_forward(self, hidden_states[offsets[first] : offsets[last]], grid_thw=grid_thw[first:last])
+diff --git a/verl/trainer/sft_trainer.py b/verl/trainer/sft_trainer.py
+index a19f723567509f21645eda4a582091d9c113dd1a..5f9d9c4163266a4d6e0aeb85867942e5d1f538f0 100644
+--- a/verl/trainer/sft_trainer.py
++++ b/verl/trainer/sft_trainer.py
+@@ -13,12 +13,14 @@
+ # limitations under the License.
+ 
+ 
++import heapq
+ import os
++import time
+ from functools import partial
+ 
+ from tensordict.tensorclass import NonTensorData
+ 
+-os.environ["NCCL_DEBUG"] = "WARN"
++os.environ.setdefault("NCCL_DEBUG", "WARN")
+ os.environ["TOKENIZERS_PARALLELISM"] = "true"
+ 
+ import logging
+@@ -61,6 +63,8 @@ class _BalancedDistributedSampler(torch.utils.data.Sampler):
+         rank: int,
+         seed: int = 0,
+         drop_last: bool = True,
++        stratify_by_tag: bool = False,
++        balance_step_tokens: bool = False,
+     ):
+         self.estimated_lengths = estimated_lengths
+         self.global_batch_size = global_batch_size
+@@ -68,6 +72,14 @@ class _BalancedDistributedSampler(torch.utils.data.Sampler):
+         self.rank = rank
+         self.seed = seed
+         self.drop_last = drop_last
++        # Opt-in (datasets set `stratify_length_tags = True`): when lengths are a few discrete modality tags,
++        # spread each tag's tuples evenly over the epoch instead of a uniform shuffle, so every global step holds
++        # (as close as possible) the dataset's tag ratio rather than a binomially varying share.
++        self.stratify_by_tag = stratify_by_tag
++        # Opt-in (datasets set `balance_step_tokens = True`): pack length-sorted tuples across global steps via
++        # quantile-LPT so every step holds ~identical token count (eliminating 45x step-to-step VLM/robot swings)
++        # while preserving ~1.008x intra-DP balance and full random step order each epoch.
++        self.balance_step_tokens = balance_step_tokens
+         self.epoch = 0
+         self.num_batches = len(estimated_lengths) // global_batch_size
+         self.per_rank_bs = global_batch_size // num_replicas
+@@ -78,6 +90,57 @@ class _BalancedDistributedSampler(torch.utils.data.Sampler):
+     def __len__(self) -> int:
+         return self.num_batches * self.per_rank_bs
+ 
++    def _balanced_step_tuple_order(self, tuples: list[list[int]], g: torch.Generator) -> list[int]:
++        n_batches = self.num_batches
++        per_rank = self.per_rank_bs
++        if per_rank <= 1 or n_batches <= 1:
++            return torch.randperm(len(tuples), generator=g).tolist()
++        step_buckets: list[list[int]] = [[] for _ in range(n_batches)]
++        mode = os.environ.get("PEAR_STEP_PACK_MODE", "lpt")
++        if mode == "strata":
++            tuple_lens = [sum(self.estimated_lengths[i] for i in grp) for grp in tuples]
++            step_sums = [0] * n_batches
++            for k in range(per_rank - 1, -1, -1):
++                tie = torch.rand(n_batches, generator=g).tolist()
++                order = sorted(range(n_batches), key=lambda b: (step_sums[b], tie[b]))
++                lo = k * n_batches
++                hi = (k + 1) * n_batches
++                for b, t_idx in zip(order, range(hi - 1, lo - 1, -1)):
++                    step_buckets[b].append(t_idx)
++                    step_sums[b] += tuple_lens[t_idx]
++        else:
++            # Cardinality-constrained LPT over heavy-tailed episodes: greedily assign tuples from longest to shortest
++            # into the currently lightest step that still has < per_rank items (cost includes hybrid-attention L^2/knee).
++            est = self.estimated_lengths
++            tuple_costs = [sum(est[i] + (est[i] * est[i]) // 345_000 for i in grp) for grp in tuples]
++            tie = torch.rand(n_batches, generator=g).tolist()
++            heap: list[tuple[int, float, int]] = [(0, tie[b], b) for b in range(n_batches)]
++            heapq.heapify(heap)
++            for t_idx in range(len(tuples) - 1, -1, -1):
++                cost_b, tie_b, b = heapq.heappop(heap)
++                step_buckets[b].append(t_idx)
++                if len(step_buckets[b]) < per_rank:
++                    heapq.heappush(heap, (cost_b + tuple_costs[t_idx], tie_b, b))
++        step_perm = torch.randperm(n_batches, generator=g).tolist()
++        out: list[int] = []
++        for b in step_perm:
++            out.extend(step_buckets[b])
++        return out
++
++    def _stratified_tuple_order(self, tuples: list[list[int]], g: torch.Generator) -> list[int]:
++        groups: dict[int, list[int]] = {}
++        for t_idx, grp in enumerate(tuples):
++            groups.setdefault(int(self.estimated_lengths[grp[0]]), []).append(t_idx)
++        keyed: list[tuple[float, int]] = []
++        for tag in sorted(groups):
++            members = groups[tag]
++            perm = torch.randperm(len(members), generator=g).tolist()
++            phase = float(torch.rand(1, generator=g).item())
++            n = len(members)
++            keyed.extend(((j + phase) / n, members[perm[j]]) for j in range(n))
++        keyed.sort()
++        return [t_idx for _, t_idx in keyed]
++
+     def __iter__(self):
+         g = torch.Generator()
+         g.manual_seed(self.seed + self.epoch)
+@@ -88,7 +151,12 @@ class _BalancedDistributedSampler(torch.utils.data.Sampler):
+         # Form tuples of size num_replicas with matched lengths, then shuffle tuples across batches.
+         n_tuples = n_total // self.num_replicas
+         tuples = [sorted_ids[t * self.num_replicas : (t + 1) * self.num_replicas] for t in range(n_tuples)]
+-        tuple_perm = torch.randperm(n_tuples, generator=g).tolist()
++        if self.balance_step_tokens:
++            tuple_perm = self._balanced_step_tuple_order(tuples, g)
++        elif self.stratify_by_tag:
++            tuple_perm = self._stratified_tuple_order(tuples, g)
++        else:
++            tuple_perm = torch.randperm(n_tuples, generator=g).tolist()
+         # Randomly permute DP rank assignment per tuple so no rank consistently gets the slightly longer element.
+         indices: list[int] = []
+         for t_idx in tuple_perm:
+@@ -297,6 +365,8 @@ class SFTTrainer:
+                 rank=dp_rank,
+                 seed=int(config.trainer.get("seed", 0) or 0),
+                 drop_last=True,
++                stratify_by_tag=bool(getattr(self.train_dataset, "stratify_length_tags", False)),
++                balance_step_tokens=bool(getattr(self.train_dataset, "balance_step_tokens", False)),
+             )
+         else:
+             self.train_sampler = DistributedSampler(
+@@ -446,8 +516,31 @@ class SFTTrainer:
+         for t in mm_tensors:
+             torch.distributed.broadcast(t, src=sp_src, group=sp_group)
+ 
+-        if is_src:
++        # PEAR_SP_BCAST_GPU_MM=1: every SP rank keeps the broadcast multi-modal tensors (pixel_values: the bulk of the
++        # batch) on the device, where the engine moves them anyway; the source reuses the copies it made for the
++        # broadcast. Skips the receivers' device->host copy, their later host->device copy and the source's second
++        # host->device copy. Values are bit-identical.
++        keep_mm_on_device = os.environ.get("PEAR_SP_BCAST_GPU_MM", "0") == "1"
++        if is_src and not keep_mm_on_device:
+             return data
++        if is_src:
++            mm_items = []
++            cursor = 0
++            for item_meta in h["mm_meta"]:
++                if item_meta is None:
++                    mm_items.append(NonTensorData(None))
++                    continue
++                d = {}
++                for k in item_meta:
++                    d[k] = mm_tensors[cursor]
++                    cursor += 1
++                mm_items.append(NonTensorData(d))
++            return {
++                "input_ids": data["input_ids"],
++                "position_ids": data["position_ids"],
++                "loss_mask": data["loss_mask"],
++                "multi_modal_inputs": torch.stack(mm_items, dim=0),
++            }
+ 
+         offsets_cpu = offsets.cpu()
+         ids_cpu = ids_vals.cpu()
+@@ -466,7 +559,7 @@ class SFTTrainer:
+             else:
+                 d = {}
+                 for k in item_meta:
+-                    d[k] = mm_tensors[cursor].cpu()
++                    d[k] = mm_tensors[cursor] if keep_mm_on_device else mm_tensors[cursor].cpu()
+                     cursor += 1
+                 mm_items.append(NonTensorData(d))
+ 
+@@ -548,11 +641,27 @@ class SFTTrainer:
+                 remaining = self.steps_per_epoch - (global_step % self.steps_per_epoch if epoch == start_epoch else 0)
+                 batch_iter = (None for _ in range(remaining))
+ 
++            timing = os.environ.get("PEAR_STEP_TIMING", "0") == "1"
++            prof_range = os.environ.get("PEAR_TORCH_PROFILE", "")  # "start:end" global steps, e.g. "4:5"
++            prof = None
++            t_mark = time.perf_counter()
+             for step_in_epoch, data in enumerate(batch_iter):
++                t_got = time.perf_counter()
+                 if self._broadcast_sp_batch:
+                     data = self._broadcast_batch_within_sp(data)
++                t_bc = time.perf_counter()
+                 global_step += 1
+ 
++                if prof_range and prof is None:
++                    p_start, p_end = (int(x) for x in prof_range.split(":"))
++                    if global_step == p_start:
++                        prof = torch.profiler.profile(
++                            activities=[torch.profiler.ProfilerActivity.CPU, torch.profiler.ProfilerActivity.CUDA],
++                            record_shapes=False,
++                            with_stack=False,
++                        )
++                        prof.__enter__()
++
+                 # construct tensordict
+                 data = tu.get_tensordict(tensor_dict=data, non_tensor_dict=meta_info)
+                 batch_seqlens = self._get_batch_seqlens(data=data)
+@@ -574,8 +683,43 @@ class SFTTrainer:
+                 if global_step == self.end_profile_step:
+                     self.training_client.stop_profile()
+ 
++                if prof is not None and global_step >= int(prof_range.split(":")[1]):
++                    torch.cuda.synchronize()
++                    prof.__exit__(None, None, None)
++                    out_dir = os.path.join(self.config.trainer.default_local_dir, "..", "torch_profile")
++                    os.makedirs(out_dir, exist_ok=True)
++                    if self.rank % 8 == 0:
++                        prof.export_chrome_trace(os.path.join(out_dir, f"rank{self.rank}_step{global_step}.json.gz"))
++                    if self.rank == 0:
++                        print(prof.key_averages().table(sort_by="cuda_time_total", row_limit=40), flush=True)
++                    prof = None
++                    prof_range = ""
++
++                step_timing = None
++                if timing:
++                    t_end = time.perf_counter()
++                    eng_t = getattr(self.engine, "last_step_timing", {}) or {}
++                    vals = [
++                        t_got - t_mark,  # waiting for the dataloader
++                        t_bc - t_got,  # SP broadcast
++                        eng_t.get("fwdbwd", 0.0),
++                        eng_t.get("optim", 0.0),
++                        t_end - t_bc,  # everything after the batch arrived
++                        t_end - t_mark,  # whole step
++                    ]
++                    tv = torch.tensor(vals + [-v for v in vals], device=self.device_name, dtype=torch.float64)
++                    torch.distributed.all_reduce(tv, op=torch.distributed.ReduceOp.MAX)
++                    names = ["data", "bcast", "fwdbwd", "optim", "compute", "step"]
++                    step_timing = {}
++                    for i, n in enumerate(names):
++                        step_timing[f"time/{n}_max"] = tv[i].item()
++                        step_timing[f"time/{n}_min"] = -tv[i + len(names)].item()
++                        step_timing[f"time/{n}_r0"] = vals[i]
++
+                 if self.engine.is_mp_src_rank_with_outputs():
+                     metrics = tu.get(output, "metrics")
++                    if step_timing:
++                        metrics.update(step_timing)
+ 
+                     # TODO: we can actual accumulate metrics for N steps and perform aggregate metrics
+                     for k in ["loss", "grad_norm", "lr", "mfu"]:
+@@ -630,6 +774,7 @@ class SFTTrainer:
+                         print(f"Total time for train steps: {train_time:.2f}s")
+                         print(f"Final validation metrics: {last_valid_metric}")
+                     return
++                t_mark = time.perf_counter()
+ 
+ 
+ def run_sft(config):
+diff --git a/verl/utils/activation_offload.py b/verl/utils/activation_offload.py
+index ca91641a4fa937633930bfe25eef5145c82405cb..7a06c2c8fc8c658b04a09fe610d49de3ca3e2715 100644
+--- a/verl/utils/activation_offload.py
++++ b/verl/utils/activation_offload.py
+@@ -20,6 +20,7 @@ from __future__ import annotations
+ import functools
+ import logging
+ import os
++import weakref
+ from typing import Any, Optional
+ 
+ import torch
+@@ -497,15 +498,35 @@ class ActivationHandler:
+         module.forward = wrapped_method.__get__(module, type(module))
+ 
+ 
++def _release_offload_slot(slot: list) -> None:
++    slot[2] = False
++
++
+ class OffloadedTensor:
+     """A saved tensor's pinned host copy, the event of its copy out and, once fetched, its copy back on the device."""
+ 
+-    def __init__(self, host: torch.Tensor, device: torch.device, copied_out: torch.cuda.Event):
++    def __init__(
++        self,
++        host: torch.Tensor,
++        shape: torch.Size,
++        dtype: torch.dtype,
++        device: torch.device,
++        copied_out: torch.cuda.Event,
++        slot: list | None = None,
++    ):
+         self.host = host
++        self.shape = shape
++        self.dtype = dtype
+         self.device = device
+         self.copied_out = copied_out
++        self.slot = slot
+         self.gpu = None
+         self.copied_in = None
++        self._finalizer = weakref.finalize(self, _release_offload_slot, slot) if slot is not None else None
++
++    def release_slot(self) -> None:
++        if self._finalizer is not None:
++            self._finalizer()
+ 
+ 
+ class CheckpointInputOffload:
+@@ -519,54 +540,115 @@ class CheckpointInputOffload:
+         self.pin_memory = pin_memory
+         self.copy_out = get_torch_device().Stream()
+         self.copy_in = get_torch_device().Stream()
+-        self.pending = []  # offloaded, not yet unpacked, in the order the forward saved them
++        self.pending: list[weakref.ReferenceType[OffloadedTensor]] = []
++        self._active_slots: list[list] | None = None
++
++    @staticmethod
++    def _slot_alloc_bytes(nbytes: int) -> int:
++        if nbytes <= (8 << 20):
++            return 8 << 20
++        if nbytes <= (64 << 20):
++            return 64 << 20
++        large_default = int(os.environ.get("PEAR_ACT_OFFLOAD_SLOT_MB", "704")) << 20
++        if nbytes <= large_default:
++            return large_default
++        step = 128 << 20
++        return ((nbytes + step - 1) // step) * step
++
++    def _acquire_host(self, tensor: torch.Tensor) -> tuple[torch.Tensor, list | None]:
++        nbytes = tensor.numel() * tensor.element_size()
++        slots = self._active_slots
++        if slots is not None:
++            for slot in slots:
++                if not slot[2] and slot[0].numel() >= nbytes:
++                    slot[2] = True
++                    host = slot[0][:nbytes].view(tensor.dtype).reshape(tensor.shape)
++                    return host, slot
++            alloc_bytes = self._slot_alloc_bytes(nbytes)
++            try:
++                buf = torch.empty(alloc_bytes, dtype=torch.uint8, pin_memory=True)
++            except RuntimeError:
++                buf = torch.empty(alloc_bytes, dtype=torch.uint8, pin_memory=False)
++            # Replace an unused smaller slot if present so per-layer slot list stays bounded.
++            for idx, slot in enumerate(slots):
++                if not slot[2] and slot[0].numel() < nbytes:
++                    new_slot = [buf, slot[1], True]
++                    slots[idx] = new_slot
++                    host = buf[:nbytes].view(tensor.dtype).reshape(tensor.shape)
++                    return host, new_slot
++            new_slot = [buf, None, True]
++            slots.append(new_slot)
++            host = buf[:nbytes].view(tensor.dtype).reshape(tensor.shape)
++            return host, new_slot
++
++        try:
++            host = torch.empty(tensor.shape, dtype=tensor.dtype, pin_memory=True)
++        except RuntimeError:
++            host = torch.empty(tensor.shape, dtype=tensor.dtype, pin_memory=False)
++        return host, None
+ 
+     def install(self, model) -> None:
+         """Wrap the checkpoint function of every layer that checkpoints."""
+         for layer in model.modules():
+             if getattr(layer, "gradient_checkpointing", False) and hasattr(layer, "_gradient_checkpointing_func"):
+                 checkpoint = layer._gradient_checkpointing_func
+-                layer._gradient_checkpointing_func = functools.partial(self.checkpoint, checkpoint)
++                layer_slots: list[list] = []
++                layer._gradient_checkpointing_func = functools.partial(self.checkpoint, checkpoint, layer_slots)
+ 
+-    def checkpoint(self, checkpoint, function, *args, **kwargs):
++    def checkpoint(self, checkpoint, layer_slots, function, *args, **kwargs):
+         # the checkpoint saves its inputs under these hooks, then pushes its own for what the layer saves inside
+-        if self.pin_memory:
+-            hooks = torch.autograd.graph.saved_tensors_hooks(self.pack, self.unpack)
+-        else:
+-            hooks = torch.autograd.graph.save_on_cpu(pin_memory=False)
+-        with hooks:
+-            return checkpoint(function, *args, **kwargs)
++        prev_slots = self._active_slots
++        self._active_slots = layer_slots
++        try:
++            if self.pin_memory:
++                hooks = torch.autograd.graph.saved_tensors_hooks(self.pack, self.unpack)
++            else:
++                hooks = torch.autograd.graph.save_on_cpu(pin_memory=False)
++            with hooks:
++                return checkpoint(function, *args, **kwargs)
++        finally:
++            self._active_slots = prev_slots
+ 
+     def pack(self, tensor: torch.Tensor):
+         if not tensor.is_cuda or not tensor.is_contiguous() or tensor.numel() * tensor.element_size() < self.MIN_BYTES:
+             return tensor
+-        try:
+-            host = torch.empty(tensor.shape, dtype=tensor.dtype, pin_memory=True)
+-        except RuntimeError:
+-            # Fallback to pageable host memory if pinned memory quota is exhausted.
+-            host = torch.empty(tensor.shape, dtype=tensor.dtype, pin_memory=False)
++        host, slot = self._acquire_host(tensor)
+         self.copy_out.wait_stream(get_torch_device().current_stream())
++        if slot is not None and slot[1] is not None:
++            self.copy_out.wait_event(slot[1])
+         with get_torch_device().stream(self.copy_out):
+             host.copy_(tensor, non_blocking=host.is_pinned())
+             copied_out = get_torch_device().Event()
+             copied_out.record()
++        if slot is not None:
++            slot[1] = copied_out
+         tensor.record_stream(self.copy_out)  # its memory is reused only after the copy out
+-        offloaded = OffloadedTensor(host, tensor.device, copied_out)
+-        self.pending.append(offloaded)
++        offloaded = OffloadedTensor(host, tensor.shape, tensor.dtype, tensor.device, copied_out, slot=slot)
++        self.pending.append(weakref.ref(offloaded))
+         return offloaded
+ 
+     def unpack(self, saved):
+         if isinstance(saved, torch.Tensor):
+             return saved
+         self.fetch(saved)
+-        index = next(i for i in range(len(self.pending) - 1, -1, -1) if self.pending[i] is saved)
+-        del self.pending[index]
++        live: list[OffloadedTensor] = []
++        index = -1
++        for ref in self.pending:
++            obj = ref()
++            if obj is not None:
++                if obj is saved:
++                    index = len(live)
++                live.append(obj)
++        if index >= 0:
++            del live[index]
++        self.pending = [weakref.ref(obj) for obj in live]
+         # the backward recomputes the layers in reverse: the one saved before this is needed next
+-        if index > 0:
+-            self.fetch(self.pending[index - 1])
++        if index > 0 and index - 1 < len(live):
++            self.fetch(live[index - 1])
+ 
+         current = get_torch_device().current_stream()
+         current.wait_event(saved.copied_in)
++        saved.release_slot()
+         gpu, saved.gpu = saved.gpu, None
+         gpu.record_stream(current)
+         return gpu
+@@ -575,12 +657,19 @@ class CheckpointInputOffload:
+         """Start the copy back to the device on the copy-in stream, once."""
+         if saved.gpu is not None:
+             return
++        # Allocate on the compute stream so blocks return to the compute stream's allocator pool instead of
++        # accumulating a separate multi-GB segment pool on copy_in under expandable_segments.
++        current = get_torch_device().current_stream()
++        saved.gpu = torch.empty(saved.shape, dtype=saved.dtype, device=saved.device)
++        saved.gpu.record_stream(self.copy_in)
++        self.copy_in.wait_stream(current)
+         with get_torch_device().stream(self.copy_in):
+             self.copy_in.wait_event(saved.copied_out)
+-            saved.gpu = torch.empty(saved.host.shape, dtype=saved.host.dtype, device=saved.device)
+-            saved.gpu.copy_(saved.host, non_blocking=True)
++            saved.gpu.copy_(saved.host, non_blocking=saved.host.is_pinned())
+             saved.copied_in = get_torch_device().Event()
+             saved.copied_in.record()
++        if saved.slot is not None:
++            saved.slot[1] = saved.copied_in
+ 
+ 
+ def enable_activation_offloading(model, strategy, enable_ckpt=False, pin_memory=True):
+diff --git a/verl/utils/seqlen_balancing.py b/verl/utils/seqlen_balancing.py
+index 3ffb4f28c9bc251ad2d8b7f670e4917b0004831d..f6fec79a6e28a5ead4915da190fcd1e3627a2574 100644
+--- a/verl/utils/seqlen_balancing.py
++++ b/verl/utils/seqlen_balancing.py
+@@ -14,6 +14,7 @@
+ 
+ import copy
+ import heapq
++import os
+ from itertools import chain
+ 
+ import torch
+@@ -345,6 +346,34 @@ def roundup_divisible(a: int, b: int) -> int:
+     return ((a + b - 1) // b) * b
+ 
+ 
++def _estimate_mm_sample_workloads(batch, num_samples: int, device) -> torch.Tensor | None:
++    """Extra workload per sample from vision/video patches (calibrated to Qwen3.5 ViT vs 4096-d LLM)."""
++    try:
++        mm = batch.get("multi_modal_inputs", None) if hasattr(batch, "get") else None
++        if mm is None or len(mm) != num_samples:
++            return None
++        extra = []
++        any_mm = False
++        for item in mm:
++            d = getattr(item, "data", item)
++            w = 0
++            if isinstance(d, dict):
++                for key in ("image_grid_thw", "video_grid_thw"):
++                    thw = d.get(key, None)
++                    if thw is not None and thw.numel() > 0:
++                        any_mm = True
++                        per_img = thw.long().prod(dim=-1)
++                        p_sum = int(per_img.sum().item())
++                        p_sq = int((per_img * per_img).sum().item())
++                        w += p_sum * 52700 + p_sq * 8
++            extra.append(w)
++        if not any_mm:
++            return None
++        return torch.tensor(extra, dtype=torch.int64, device=device)
++    except Exception:  # noqa: BLE001
++        return None
++
++
+ def rearrange_micro_batches(
+     batch,
+     max_token_len,
+@@ -410,17 +439,22 @@ def rearrange_micro_batches(
+     # upcast to int64 to avoid potential overflow im `calculate_workload` computation.
+     seq_len_effective = seq_len_effective.long()
+ 
++    workloads_per_sample = calculate_workload(seq_len_effective)
++    if os.environ.get("PEAR_MM_WORKLOAD_BALANCE", "1") == "1":
++        mm_extra = _estimate_mm_sample_workloads(batch, batch_size, workloads_per_sample.device)
++        if mm_extra is not None:
++            workloads_per_sample = workloads_per_sample + mm_extra
++
+     # When force_group_size > 1, aggregate workloads by groups
+     if force_group_size > 1:
+         # Calculate workload for each group (sum of workloads of samples in the group)
+-        workloads_per_sample = calculate_workload(seq_len_effective)
+         workloads_per_sample_grouped = workloads_per_sample.view(num_groups, force_group_size)
+         group_workloads = workloads_per_sample_grouped.sum(dim=1).cpu().tolist()
+         group_token_lens = seq_len_effective.view(num_groups, force_group_size).sum(dim=1).cpu().tolist()
+         workloads = group_workloads
+     else:
+         # note that seq_len_effective is a GPU tensor. We need to make it a list to avoid D2H!
+-        workloads = calculate_workload(seq_len_effective).cpu().tolist()
++        workloads = workloads_per_sample.cpu().tolist()
+         group_token_lens = seq_len_effective.cpu().tolist()
+ 
+     max_group_token_len = max(group_token_lens)
+diff --git a/verl/workers/engine/base.py b/verl/workers/engine/base.py
+index 161faed067c05c35901b520de5fa1e2823dc44f3..55208ad837a7ad922dbe8805d81923590592e083 100644
+--- a/verl/workers/engine/base.py
++++ b/verl/workers/engine/base.py
+@@ -16,6 +16,7 @@ The abstract base class defining the interface for model training engines.
+ """
+ 
+ import os
++import time
+ from abc import abstractmethod
+ from contextlib import nullcontext
+ from typing import Any, Callable, ContextManager, Generator, Optional
+@@ -26,6 +27,9 @@ from tensordict import TensorDict
+ from verl.utils.device import get_device_name, get_vendor
+ from verl.utils.tensordict_utils import maybe_fix_3d_position_ids
+ 
++# opt-in per-step phase timing (synchronizes the device around the phases: benchmarking only)
++_STEP_TIMING = os.environ.get("PEAR_STEP_TIMING", "0") == "1"
++
+ 
+ class BaseEngine:
+     """
+@@ -123,9 +127,19 @@ class BaseEngine:
+         """
+         maybe_fix_3d_position_ids(data)
+ 
++        timing = _STEP_TIMING
++        if timing:
++            torch.cuda.synchronize()
++            t0 = time.perf_counter()
+         self.optimizer_zero_grad()
+         outputs = self.forward_backward_batch(data, loss_function, forward_only=False)
++        if timing:
++            torch.cuda.synchronize()
++            t1 = time.perf_counter()
+         grad_norm = self.optimizer_step()
++        if timing:
++            torch.cuda.synchronize()
++            self.last_step_timing = {"fwdbwd": t1 - t0, "optim": time.perf_counter() - t1}
+         if self.is_mp_src_rank_with_outputs():
+             assert "grad_norm" not in outputs["metrics"]
+             outputs["metrics"]["grad_norm"] = grad_norm
+diff --git a/verl/workers/engine/fsdp/transformer_impl.py b/verl/workers/engine/fsdp/transformer_impl.py
+index 1f145e00a8a1cbcfb0fbb3dd214f719478d59c7c..d568ddefb643aa2399d2d01632d29d3c705acde5 100644
+--- a/verl/workers/engine/fsdp/transformer_impl.py
++++ b/verl/workers/engine/fsdp/transformer_impl.py
+@@ -763,30 +763,61 @@ class FSDPEngine(BaseEngine):
+             return
+ 
+         version = fsdp_version(self.module)
++        keep_unsharded = (
++            version == 2
++            and not getattr(self.engine_config, "reshard_after_forward", True)
++            and os.environ.get("PEAR_KEEP_UNSHARDED_BWD", "1") == "1"
++            and hasattr(self.module, "set_reshard_after_backward")
++        )
+         if not defer_sync:
+-            if (
++            suppress_hsdp_ar = (
+                 getattr(self.engine_config, "hsdp_all_reduce_on_last_micro_batch", False)
+                 and version == 2
+                 and self.device_mesh.ndim == 2
+-            ):
++            )
++            if keep_unsharded:
++                self.module.set_reshard_after_backward(False)
++            if suppress_hsdp_ar:
+                 self.module.set_requires_all_reduce(False)
+-                try:
+-                    yield
+-                finally:
+-                    self.module.set_requires_all_reduce(True)
+-            else:
++            try:
+                 yield
++            finally:
++                if suppress_hsdp_ar:
++                    self.module.set_requires_all_reduce(True)
++                if keep_unsharded:
++                    self.module.set_reshard_after_backward(True)
+             return
+ 
+         if version == 1:
+             with self.module.no_sync():
+                 yield
+         elif version == 2:
++            if keep_unsharded:
++                self.module.set_reshard_after_backward(False)
+             self.module.set_requires_gradient_sync(False)
++            # Optional memory cap for large-vocab models on 80GB GPUs: keep shard-local reduce-scatter active on the
++            # root module (lm_head + embed_tokens, ~4.1 GiB) and the last N decoder layers (first in backward), while
++            # keeping cross-replica HSDP all-reduce off and keeping all ViT + remaining LLM layers in full no_sync.
++            skip_tail = int(os.environ.get("PEAR_FSDP_NOSYNC_SKIP_MODULES", "8") or 0)
++            if skip_tail > 0:
++                submods = [m for m in self.module.modules() if isinstance(m, FSDPModule) and m is not self.module]
++                sync_mods = [self.module] + (submods[-skip_tail:] if skip_tail < len(submods) else submods)
++                keep_ar_off = (
++                    getattr(self.engine_config, "hsdp_all_reduce_on_last_micro_batch", False)
++                    and self.device_mesh.ndim == 2
++                )
++                for m in sync_mods:
++                    st = m._get_fsdp_state()
++                    for pg in st._fsdp_param_groups:
++                        pg.reduce_grads = True
++                        if keep_ar_off:
++                            pg.all_reduce_grads = False
+             try:
+                 yield
+             finally:
+                 self.module.set_requires_gradient_sync(True)
++                if keep_unsharded:
++                    self.module.set_reshard_after_backward(True)
+         else:
+             yield
+ 
+@@ -808,6 +839,8 @@ class FSDPEngine(BaseEngine):
+         )
+ 
+         output_lst = []
++        if os.environ.get("PEAR_MB_STATS", "0") == "1" and not forward_only:
++            self._log_micro_batch_stats(micro_batches)
+ 
+         ctx = torch.no_grad() if forward_only else nullcontext()
+ 
+@@ -848,6 +881,36 @@ class FSDPEngine(BaseEngine):
+     def forward_step(self, micro_batch: TensorDict, loss_function, forward_only):
+         raise NotImplementedError("forward_step must be implemented in subclass")
+ 
++    def _log_micro_batch_stats(self, micro_batches) -> None:
++        """Debug (PEAR_MB_STATS=1): gather every rank's per-micro-batch (tokens, image patches, sum seqlen^2) and
++        print the [rank x slot] matrices on rank 0, to measure cross-rank workload imbalance."""
++        rows = []
++        for mb in micro_batches:
++            ids = mb["input_ids"]
++            lens = ids.offsets().diff() if ids.is_nested else mb["attention_mask"].sum(-1)
++            tokens = int(lens.sum())
++            patches = 0
++            try:
++                mm = mb.get("multi_modal_inputs", None)
++                for item in mm if mm is not None else []:
++                    d = getattr(item, "data", item)
++                    if isinstance(d, dict) and d.get("image_grid_thw") is not None:
++                        patches += int(d["image_grid_thw"].prod(-1).sum())
++            except Exception:  # noqa: BLE001 - debug only
++                patches = -1
++            rows.append((tokens, patches))
++        n = torch.tensor([len(rows)], device=get_device_id())
++        torch.distributed.all_reduce(n, op=torch.distributed.ReduceOp.MAX)
++        t = torch.zeros(int(n.item()), 2, dtype=torch.long, device=get_device_id())
++        if rows:
++            t[: len(rows)] = torch.tensor(rows, dtype=torch.long)
++        out = [torch.empty_like(t) for _ in range(torch.distributed.get_world_size())]
++        torch.distributed.all_gather(out, t)
++        if torch.distributed.get_rank() == 0:
++            m = torch.stack(out).cpu()  # [world, slots, 2]
++            print("[MB_STATS] tokens per (rank, slot):\n" + "\n".join(" ".join(f"{v:6d}" for v in r) for r in m[:, :, 0].tolist()), flush=True)
++            print("[MB_STATS] patches per (rank, slot):\n" + "\n".join(" ".join(f"{v:6d}" for v in r) for r in m[:, :, 1].tolist()), flush=True)
++
+     def optimizer_zero_grad(self):
+         """
+         Zero gradients and enforce FSDP grad-clipping logic.

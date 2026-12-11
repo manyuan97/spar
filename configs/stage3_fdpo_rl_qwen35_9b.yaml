@@ -1,0 +1,43 @@
+# Stage 3: Multi-Turn Online Agentic RL with FDPO (SPAR Section 3.3 & Appendix A)
+# Runnable launchers:
+#   - examples/train/stage3_fdpo_rl/run_fdpo_libero.sh
+#   - examples/train/stage3_fdpo_rl/run_fdpo_robodojo.sh
+# Entry point: python -m spar.rl.main
+
+launcher:
+  entry_module: spar.rl.main
+  libero_script: examples/train/stage3_fdpo_rl/run_fdpo_libero.sh
+  robodojo_script: examples/train/stage3_fdpo_rl/run_fdpo_robodojo.sh
+  ray_node_script: examples/train/stage3_fdpo_rl/start_ray_node.sh
+  trainer_cls: spar.rl.fdpo_trainer.FDPOTrainer
+  agent_loop_config: spar/rl/fdpo_agent_loop.yaml
+  agent_loop_cls: spar.rl.fdpo_agent_loop.FDPOAgentLoop
+  horizon_registry_cls: spar.rl.ray_horizon_registry.FDPOHorizonRegistry
+
+model:
+  init_checkpoint: manyuan97/SPAR-9B-CoSFT
+  reference_checkpoint: manyuan97/SPAR-9B-CoSFT
+  mode: zero_cot_fast  # supports 'think' or 'zero_cot_fast'
+
+fdpo:
+  group_size: 8
+  gamma: 0.94                  # per-turn temporal discount factor
+  beta: 0.50                   # monotone frontier shaping weight
+  eta: 1.00                    # progress regression penalty scale
+  tb_norm_batch_floor: 0.50    # sigma_tilde_g = max(sigma_g, 0.5 * sigma_batch)
+  score_centering: true
+
+scah:
+  progress_stall_window_k: 24  # early-stop dense-progress stalls after 24 turns
+  binary_min_samples: 8
+  binary_min_cap: 36
+  binary_quantile: 0.90
+  binary_multiplier: 1.50
+
+policy_optimization:
+  clip_eps_low: 0.20
+  clip_eps_high: 0.28          # asymmetric DAPO-style clipping
+  kl_coef: 0.01                # anchors policy & preserves 16-benchmark VLM capability
+  lr: 1.0e-6
+  updates: 50
+  vlm_replay_ratio: 0.0        # zero VLM replay required when anchored to Co-SFT

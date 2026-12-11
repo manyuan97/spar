@@ -1,0 +1,32 @@
+# Real-Time Single-GPU Edge Inference Profile (SPAR Section 4.1)
+# Achieves 92.0 ms P50 (>10 Hz) on LIBERO and 148.7 ms 3-suite mean on 1x RTX 5090D (24 GB).
+
+hardware:
+  gpu: NVIDIA GeForce RTX 5090D (24 GB GDDR7)
+  num_gpus: 1
+  in_process_execution: true
+  memory_footprint_gib: 7.8
+
+quantization:
+  policy: state_protected_mixed
+  gated_deltanet_layers: fp8_bf16  # 24 recurrent layers protected against drift
+  full_attention_layers: fp8_bf16  # 8 attention layers protected
+  swiglu_mlp_projections: fp4      # 67% stateless parameters calibrated 4-bit FP4
+  vision_encoder: bf16_cuda_graph
+
+caching_and_compaction:
+  hybrid_recurrent_kv_prefix_cache: true
+  anchored_vision_compaction:
+    enabled: true
+    period_m: 8
+    recent_window_w: 6
+    keep_turn_zero: true
+    max_active_tokens: 15000
+
+decoding:
+  bpe_safe_json_prefill: true
+  zero_weight_suffix_speculation:
+    enabled: true
+    max_context: 12
+    max_draft_tokens: 8
+  temperature: 0.0  # deterministic greedy closed-loop control

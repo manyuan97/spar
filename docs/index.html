@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SPAR — Scaling Native Robot Control in Foundation Models</title>
+  <meta name="description" content="One unmodified Qwen3.5-9B VLM trained from embodied pre-training to online RL — zero action heads, zero VLM forgetting, and single-GPU closed-loop control.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="icon" type="image/svg+xml" href="media/spar_mark.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body id="top">
+
+  <!-- ======================================================================
+       COMPACT 48PX STICKY TOP MASTHEAD
+       ====================================================================== -->
+  <header class="topbar" aria-label="Primary navigation">
+    <div class="topbar-inner">
+      <a class="wordmark" href="#top" aria-label="SPAR — Scaling Native Robot Control in Foundation Models">
+        <svg class="wordmark-svg" viewBox="0 0 64 64" width="20" height="20" aria-hidden="true">
+          <path d="M23.5 10 H16.5 L12.5 14 V25.2 L7 32 L12.5 38.8 V50 L16.5 54 H23.5" fill="none" stroke="#111315" stroke-width="4.6" stroke-linecap="square" stroke-linejoin="miter"/>
+          <line x1="20.5" y1="24.5" x2="20.5" y2="39.5" stroke="#8A929B" stroke-width="2.6" stroke-linecap="square"/>
+          <path d="M40.5 10 H47.5 L51.5 14 V25.2 L57 32 L51.5 38.8 V50 L47.5 54 H40.5" fill="none" stroke="#111315" stroke-width="4.6" stroke-linecap="square" stroke-linejoin="miter"/>
+          <line x1="43.5" y1="24.5" x2="43.5" y2="39.5" stroke="#8A929B" stroke-width="2.6" stroke-linecap="square"/>
+          <rect x="27" y="27" width="10" height="10" rx="1.1" transform="rotate(45 32 32)" fill="#C98A00"/>
+        </svg>
+        <span class="wordmark-brand">SPAR</span>
+        <span class="wordmark-scroll-title" aria-hidden="true"><span class="wordmark-sep">&middot;</span> Scaling Native Robot Control in Foundation Models</span>
+      </a>
+      <nav class="topbar-nav" aria-label="Quick links">
+        <a href="#demos">Demos</a>
+        <a href="#method">Method</a>
+        <a href="#benchmarks">Results</a>
+        <a href="#vlm-audit">VLM Audit</a>
+        <a href="paper/SPAR_Technical_Report.pdf" target="_blank" rel="noopener">Paper</a>
+        <a href="https://github.com/manyuan97/spar" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+    <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+  </header>
+
+  <!-- ======================================================================
+       ZONE 1 — COMPACT EDITORIAL SHOWCASE (900px PURE MONOCHROME)
+       ====================================================================== -->
+  <section class="showcase" aria-label="SPAR Monograph Overview and Live Demos">
+
+    <!-- Editorial Title Grid -->
+    <div class="title-grid">
+      <div class="title-left">
+        <div class="title-kicker">
+          <svg class="kicker-svg" viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+            <path d="M23.5 10 H16.5 L12.5 14 V25.2 L7 32 L12.5 38.8 V50 L16.5 54 H23.5" fill="none" stroke="#111315" stroke-width="4.8" stroke-linecap="square" stroke-linejoin="miter"/>
+            <line x1="20.5" y1="24.5" x2="20.5" y2="39.5" stroke="#8A929B" stroke-width="2.6" stroke-linecap="square"/>
+            <path d="M40.5 10 H47.5 L51.5 14 V25.2 L57 32 L51.5 38.8 V50 L47.5 54 H40.5" fill="none" stroke="#111315" stroke-width="4.8" stroke-linecap="square" stroke-linejoin="miter"/>
+            <line x1="43.5" y1="24.5" x2="43.5" y2="39.5" stroke="#8A929B" stroke-width="2.6" stroke-linecap="square"/>
+            <rect x="27" y="27" width="10" height="10" rx="1.1" transform="rotate(45 32 32)" fill="#C98A00"/>
+          </svg>
+          <span class="kicker-name">SPAR</span>
+          <span class="kicker-rule" aria-hidden="true"></span>
+          <span class="kicker-sub">Native Robot-Use Foundation Model</span>
+        </div>
+        <h1 class="hero-title">
+          Scaling Native Robot Control<br>in Foundation Models
+        </h1>
+      </div>
+
+      <div class="title-meta">
+        <div class="meta-authors">
+          Manyuan Zhang<sup>*&dagger;</sup>, Pingrui Zhang, Jinjia Lin, Guanglu Wan, Jie Hu
+        </div>
+        <div class="meta-venue">
+          Meituan Robotics &middot; Technical Report 2026
+        </div>
+        <div class="meta-links">
+          <a href="paper/SPAR_Technical_Report.pdf" target="_blank" rel="noopener">Paper &#8599;</a>
+          <span class="meta-dot">&middot;</span>
+          <a href="https://github.com/manyuan97/spar" target="_blank" rel="noopener">GitHub &#8599;</a>
+          <span class="meta-dot">&middot;</span>
+          <a href="https://huggingface.co/collections/manyuan97/spar" target="_blank" rel="noopener">Hugging Face &#8599;</a>
+          <span class="meta-dot">&middot;</span>
+          <a href="#citation">BibTeX &#8595;</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2-Row x 4-Column (8-Metric) Monochrome Hairline Ledger -->
+    <div class="metric-strip" aria-label="Data scale, real-time edge latency, and headline evaluation">
+      <div class="metric-band">
+        <div class="metric-band-label">DATA SCALE &amp; REAL-TIME EDGE</div>
+        <div class="metric-row">
+          <div class="metric-item">
+            <div class="metric-val">~500K</div>
+            <div class="metric-label">Real-Robot CPT Trajs</div>
+            <div class="metric-sub">~16B robot / ~45B joint tok &middot; 7 platforms</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-val">~550K</div>
+            <div class="metric-label">Replay-Verified Co-SFT</div>
+            <div class="metric-sub">7 sim suites + 8&ndash;16% VLM &middot; 278K ctx</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-val">92.0 ms</div>
+            <div class="metric-label">LIBERO 2-cam (&gt;10 Hz)</div>
+            <div class="metric-sub">256&times;256 &middot; 1&times; RTX 5090D &middot; 7.8 GiB</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-val">268 ms</div>
+            <div class="metric-label">Real-World 3-cam P50</div>
+            <div class="metric-sub">3&times;640&times;480 &middot; 14-DoF Piper &middot; 8.3&ndash;8.7&times;</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="metric-band">
+        <div class="metric-band-label">HEADLINE EVALUATION &middot; SPAR-9B</div>
+        <div class="metric-row">
+          <div class="metric-item">
+            <div class="metric-val">99.50%</div>
+            <div class="metric-label">LIBERO-2000 0-CoT</div>
+            <div class="metric-sub">100% Object &middot; 98.6% Long</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-val">79.15%</div>
+            <div class="metric-label">OOD LIBERO-Pro</div>
+            <div class="metric-sub">+25.9 pp vs &pi;<sub>0.5</sub> &middot; 89.71% Plus</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-val">12.27%</div>
+            <div class="metric-label">Full RoboDojo (24/54)</div>
+            <div class="metric-sub">24/54 tasks &middot; 2.95&times; PEAR-27B</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-val is-accent">+5.09 pp</div>
+            <div class="metric-label">16-Bmk VLM Audit</div>
+            <div class="metric-sub">73.25% &middot; wins 15/16 &middot; 0% leakage</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Real-World Closed-Loop Demo Showcase -->
+    <div class="demos-wrap" id="demos">
+      <div class="demos-head">
+        <h2 class="demos-title">Real-world closed-loop demos</h2>
+        <a class="demos-latency-link" href="#edge">
+          3&times; 640&times;480 RGB &middot; 14-DoF &middot; 1&times; RTX 5090D &middot; <strong class="arch-highlight">267.9&ndash;292.9 ms P50</strong> (8.3&ndash;8.7&times; &middot; &le;0.52 mm MAE)
+        </a>
+      </div>
+
+      <div class="demo-stage">
+        <!-- Left: Generous Main Video Stage + Live 30fps Real-Telemetry HUD -->
+        <div class="stage-primary">
+          <div class="stage-frame" id="stage-frame">
+            <video
+              id="stage-video"
+              class="stage-video"
+              autoplay
+              muted
+              loop
+              playsinline
+              controls
+              preload="auto"
+              poster="media/videos/meituan_spelling.jpg"
+            >
+              <source src="media/videos/meituan_spelling.mp4" type="video/mp4">
+            </video>
+
+            <!-- Frosted Monochrome Live Per-Turn Telemetry HUD -->
+            <div class="stage-hud" id="stage-hud" aria-label="Live per-turn real Delta-EEF control telemetry">
+              <div class="hud-row-head">
+                <span class="hud-dot" aria-hidden="true"></span>
+                <span class="hud-turn" id="hud-turn">T000/186</span>
+                <span class="hud-sep">&middot;</span>
+                <span class="hud-phase" id="hud-phase">GRASP-M</span>
+              </div>
+              <div class="hud-axis-grid">
+                <div class="hud-arm-block">
+                  <div class="hud-row-axis">
+                    <span class="hud-arm">L</span>
+                    <span class="hud-k">x</span><span class="hud-v" id="hud-lx"> 0.0</span>
+                    <span class="hud-k">y</span><span class="hud-v" id="hud-ly"> 0.0</span>
+                    <span class="hud-k">z</span><span class="hud-v" id="hud-lz"> 0.0</span>
+                    <span class="hud-k">g</span><span class="hud-v" id="hud-lg"> 0.0</span>
+                  </div>
+                  <div class="hud-sparks" aria-hidden="true">
+                    <span class="hud-spark"><i id="hud-bar-lx"></i></span>
+                    <span class="hud-spark"><i id="hud-bar-ly"></i></span>
+                    <span class="hud-spark"><i id="hud-bar-lz"></i></span>
+                    <span class="hud-spark is-grip"><i id="hud-bar-lg"></i></span>
+                  </div>
+                </div>
+                <div class="hud-arm-block">
+                  <div class="hud-row-axis">
+                    <span class="hud-arm">R</span>
+                    <span class="hud-k">x</span><span class="hud-v" id="hud-rx"> 0.0</span>
+                    <span class="hud-k">y</span><span class="hud-v" id="hud-ry"> 0.0</span>
+                    <span class="hud-k">z</span><span class="hud-v" id="hud-rz"> 0.0</span>
+                    <span class="hud-k">g</span><span class="hud-v" id="hud-rg"> 0.0</span>
+                  </div>
+                  <div class="hud-sparks" aria-hidden="true">
+                    <span class="hud-spark"><i id="hud-bar-rx"></i></span>
+                    <span class="hud-spark"><i id="hud-bar-ry"></i></span>
+                    <span class="hud-spark"><i id="hud-bar-rz"></i></span>
+                    <span class="hud-spark is-grip"><i id="hud-bar-rg"></i></span>
+                  </div>
+                </div>
+              </div>
+              <div class="hud-row-foot">
+                <span>wL <strong id="hud-wl">0.0</strong> cm</span>
+                <span class="hud-sep">&middot;</span>
+                <span>wR <strong id="hud-wr">0.0</strong> cm</span>
+                <span class="hud-sep">&middot;</span>
+                <span id="hud-note">3&times;640&times;480</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Caption & Inline Playback Bar -->
+          <div class="stage-caption">
+            <div class="stage-caption-top">
+              <div class="stage-caption-title-wrap">
+                <h3 class="stage-title" id="stage-title">7-Block MEITUAN Spelling</h3>
+                <span class="stage-meta" id="stage-meta">186 turns &middot; 15&times;</span>
+              </div>
+              <div class="stage-controls" role="group" aria-label="Video playback controls">
+                <button class="ctrl-btn speed-btn" type="button" data-speed="0.5">0.5&times;</button>
+                <button class="ctrl-btn speed-btn active" type="button" data-speed="1.0">1&times;</button>
+                <button class="ctrl-btn speed-btn" type="button" data-speed="1.5">1.5&times;</button>
+                <span class="ctrl-dot">&middot;</span>
+                <button class="ctrl-btn" id="stage-play-btn" type="button">Pause</button>
+                <span class="ctrl-dot">&middot;</span>
+                <button class="ctrl-btn active" id="stage-hud-btn" type="button" aria-pressed="true">HUD</button>
+              </div>
+            </div>
+
+            <p class="stage-desc" id="stage-desc">
+              Sustains coherent 186-turn closed-loop control across seven upright letter blocks (M&rarr;E&rarr;I&rarr;T&rarr;U&rarr;A&rarr;N), executing a dual-arm handoff, two-stage Rotate-Stage re-orientation on inverted block U, and five closed-jaw flush sweeps.
+            </p>
+
+            <!-- Clickable Turn Milestone Buttons -->
+            <div class="milestone-bar" id="stage-milestones" role="group" aria-label="Jump to turn milestone"></div>
+
+            <!-- Live Per-Turn Canonical JSON Control Stream -->
+            <details class="trace-drawer" open>
+              <summary class="trace-summary">
+                <span class="trace-summary-left">
+                  <span class="trace-tag" id="stage-trace-turn">T000/186</span>
+                  <span class="trace-event" id="stage-trace-event">GRASP-M &middot; Live Per-Turn Action</span>
+                </span>
+                <span class="trace-hint">LIVE 0-CoT JSON &Delta;EEF</span>
+              </summary>
+              <pre class="trace-code" id="stage-trace-code"></pre>
+            </details>
+          </div>
+        </div>
+
+        <!-- Right (236px): Compact Grouped 5-Demo Playlist Rail -->
+        <aside class="playlist-rail" aria-label="Real-world demo playlist">
+          <div class="playlist-group">
+            <div class="playlist-group-label">LONG-HORIZON BIMANUAL</div>
+
+            <button class="playlist-item is-active" type="button" data-task="meituan" aria-pressed="true">
+              <img class="playlist-thumb" src="media/videos/meituan_spelling.jpg" alt="7-Block MEITUAN Spelling preview" width="68" height="51">
+              <span class="playlist-info">
+                <span class="playlist-name">7-Block MEITUAN Spelling</span>
+                <span class="playlist-sub">186 turns &middot; 15&times; &middot; handoff + Rotate-Stage</span>
+              </span>
+            </button>
+
+            <button class="playlist-item" type="button" data-task="rainbow" aria-pressed="false">
+              <img class="playlist-thumb" src="media/videos/rainbow_sorting.jpg" alt="Rainbow Block Sorting preview" width="68" height="51">
+              <span class="playlist-info">
+                <span class="playlist-name">Rainbow Block Sorting</span>
+                <span class="playlist-sub">122 turns &middot; 12&times; &middot; R-O-Y-G-B + Hover-Yield</span>
+              </span>
+            </button>
+
+            <button class="playlist-item" type="button" data-task="sandwich" aria-pressed="false">
+              <img class="playlist-thumb" src="media/videos/sandwich_assembly.jpg" alt="Sandwich Assembly preview" width="68" height="51">
+              <span class="playlist-info">
+                <span class="playlist-name">Sandwich Assembly</span>
+                <span class="playlist-sub">97 turns &middot; 8&times; &middot; slip recovery + 17&times; self-stop</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="playlist-group">
+            <div class="playlist-group-label">RECOVERY &amp; ZERO-SHOT OOD</div>
+
+            <button class="playlist-item" type="button" data-task="time" aria-pressed="false">
+              <img class="playlist-thumb" src="media/videos/ood_time_spelling.jpg" alt="Zero-Shot T-I-M-E Spelling preview" width="68" height="51">
+              <span class="playlist-info">
+                <span class="playlist-name">Zero-Shot T&rarr;I&rarr;M&rarr;E Spelling</span>
+                <span class="playlist-sub">137 turns &middot; 0 TIME demos, OCR order</span>
+              </span>
+            </button>
+
+            <button class="playlist-item" type="button" data-task="recovery" aria-pressed="false">
+              <img class="playlist-thumb" src="media/videos/self_correction.jpg" alt="Rim-Error Self-Correction preview" width="68" height="51">
+              <span class="playlist-info">
+                <span class="playlist-name">Rim-Error Self-Correction</span>
+                <span class="playlist-sub">36 turns &middot; 4.5&times; &middot; autonomous re-grasp</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="playlist-foot">
+            14-DoF AgileX Piper &middot; 3&times; 640&times;480 RGB &middot; 1&times; RTX 5090D &middot; 267.9&ndash;292.9 ms P50 (8.3&ndash;8.7&times;) &middot; &le;0.52 mm MAE
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       ZONE 2 — MONOGRAPH ARTICLE BODY (FULL-WIDTH 1PX HAIRLINE + 900PX GRID)
+       ====================================================================== -->
+  <div class="article-zone">
+    <div class="article-shell">
+
+      <!-- Left Sticky Editorial Table of Contents (156px) -->
+      <aside class="toc" aria-label="Table of contents">
+        <div class="toc-label">CONTENTS</div>
+        <nav class="toc-nav" id="toc-nav">
+          <a href="#abstract" data-toc="abstract" class="active">01 Overview</a>
+          <a href="#paradigm" data-toc="paradigm">02 Paradigm Shift</a>
+          <a href="#method" data-toc="method">03 Full-Lifecycle Method</a>
+          <a href="#benchmarks" data-toc="benchmarks">04 Benchmark Audit</a>
+          <a href="#robodojo" data-toc="robodojo">05 Dual-Arm RoboDojo</a>
+          <a href="#vlm-audit" data-toc="vlm-audit">06 16-Benchmark VLM Audit</a>
+          <a href="#edge" data-toc="edge">07 Single-GPU Edge Engine</a>
+          <a href="#citation" data-toc="citation">08 Citation &amp; Contributions</a>
+        </nav>
+
+        <div class="toc-links">
+          <a href="paper/SPAR_Technical_Report.pdf" target="_blank" rel="noopener">Paper PDF &#8599;</a>
+          <a href="https://github.com/manyuan97/spar" target="_blank" rel="noopener">GitHub &#8599;</a>
+          <a href="https://huggingface.co/collections/manyuan97/spar" target="_blank" rel="noopener">Hugging Face &#8599;</a>
+          <button class="toc-copy-btn" id="toc-copy-bibtex" type="button">Copy BibTeX</button>
+        </div>
+      </aside>
+
+      <!-- Right Focused Reading & Interactive Insight Column (690px) -->
+      <article class="essay">
+
+        <!-- 01 · OVERVIEW -->
+        <section class="essay-section essay-first" id="abstract">
+          <div class="sec-kicker">01 &middot; OVERVIEW</div>
+          <h2 class="sec-title">One unmodified VLM, from embodied pre-training to real-time control.</h2>
+          <p class="prose">
+            <strong>SPAR</strong> trains a single unmodified <strong>Qwen3.5-9B</strong> vision-language model end-to-end as a native robot-use foundation model &mdash; with zero continuous action heads, zero vocabulary surgery, and zero multimodal forgetting. Our physical data engine converts <strong>~500K real-robot trajectories</strong> across 7 hardware platforms (<strong>~16B</strong> unique robot tokens within <strong>~45B</strong> joint robot&ndash;VLM CPT tokens) and <strong>~550K replay-verified episodes</strong> (7 simulation suites + 8&ndash;16% VLM anchors, up to <strong>278K</strong> context) into native multi-turn action dialogues, before scaling multi-turn online reinforcement learning through <strong>Frontier-Discounted Policy Optimization (FDPO)</strong> to turn slow verbal deliberation into reflexive real-time control.
+          </p>
+          <p class="prose">
+            Without any test-time reasoning scratchpad (0-CoT Fast), SPAR-9B reaches <strong>99.50%</strong> across 2,000 LIBERO episodes, leads flow-head VLAs by <strong>+25.9 pp</strong> on zero-shot OOD LIBERO-Pro (<strong>79.15%</strong>), achieves <strong>2.95&times;</strong> the Full RoboDojo (54 tasks on unseen layouts) performance of PEAR-27B (<strong>12.27%</strong> across <strong>24/54</strong> non-zero tasks), and lifts 16-benchmark general and embodied VLM accuracy by <strong>+5.09 pp</strong> over the unmodified base model. On a single consumer RTX 5090D in <strong>7.8 GiB VRAM</strong>, our co-designed hybrid engine runs LIBERO (2-cam <code>256&times;256</code>, 7-DoF) at <strong>92.0 ms P50 (&gt;10 Hz)</strong>, 3-cam dual-arm RoboDojo/RoboTwin 2.0 at <strong>175.0&ndash;176.0 ms</strong> (<strong>148.7 ms</strong> 3-suite mean), and physical 3-cam <code>640&times;480</code> AgileX Piper control at <strong>267.9&ndash;292.9 ms P50</strong>.
+          </p>
+        </section>
+
+        <!-- 02 · PARADIGM SHIFT -->
+        <section class="essay-section" id="paradigm">
+          <div class="sec-kicker">02 &middot; PARADIGM SHIFT</div>
+          <h2 class="sec-title">Breaking the VLA vs. Native-RUA trade-off.</h2>
+          <p class="prose">
+            Generalist robot policies have long split along an artificial boundary. Action-head VLAs bolt continuous flow or diffusion decoders onto a vision-language backbone: they fit demonstration suites quickly, yet overwrite multimodal representations &mdash; collapsing to <strong>2.99&ndash;4.89%</strong> on general VLM audits and losing over 40 points under zero-shot task shifts. Conversely, applying RL directly to an unadapted VLM preserves language intelligence, but forces slow multi-thousand-token test-time reasoning every turn because the weights never internalized 3D hand&ndash;eye geometry.
+          </p>
+
+          <!-- 3-Column Monochrome Architectural Matrix -->
+          <div class="paradigm-grid" id="paradigm-grid">
+            <!-- Col 1: Action-Head VLAs -->
+            <div class="p-col" data-kind="vla" tabindex="0">
+              <div class="p-head">
+                <span class="p-idx">01 / BOLTED HEAD</span>
+                <span class="p-tag">OPEN-LOOP</span>
+              </div>
+              <h3 class="p-title">Action-Head VLAs</h3>
+              <div class="p-sub">&pi;<sub>0.5</sub> &middot; ABot-M0 &middot; Xiaomi-Robotics-0</div>
+
+              <div class="p-svg-box">
+                <svg viewBox="0 0 240 94" width="100%" aria-label="Action-head VLA architecture schematic">
+                  <rect x="2" y="22" width="46" height="38" rx="2" fill="var(--bg)" stroke="var(--ink-muted)" stroke-width="1"/>
+                  <text x="25" y="39" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.5" fill="var(--ink)">RGB</text>
+                  <text x="25" y="50" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7" fill="var(--ink-muted)">+ Text</text>
+
+                  <line x1="48" y1="41" x2="64" y2="41" stroke="var(--ink-muted)" stroke-width="1"/>
+                  <polygon points="64,38.5 69,41 64,43.5" fill="var(--ink-muted)"/>
+
+                  <rect x="70" y="17" width="66" height="48" rx="2" fill="var(--bg)" stroke="var(--brick)" stroke-width="1" stroke-dasharray="3 2.5"/>
+                  <text x="103" y="38" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" font-weight="500" fill="var(--brick)">VLM</text>
+                  <text x="103" y="51" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.8" fill="var(--brick)">Overwritten</text>
+                  <line x1="103" y1="65" x2="103" y2="76" stroke="var(--brick)" stroke-width="1" stroke-dasharray="2 2"/>
+                  <text x="103" y="88" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.8" fill="var(--brick)">VLM collapsed (3–5%)</text>
+
+                  <line x1="136" y1="41" x2="152" y2="41" stroke="var(--ink-muted)" stroke-width="1"/>
+                  <polygon points="152,38.5 157,41 152,43.5" fill="var(--ink-muted)"/>
+
+                  <rect x="158" y="17" width="80" height="48" rx="2" fill="var(--bg)" stroke="var(--ink)" stroke-width="1"/>
+                  <text x="198" y="35" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.3" font-weight="500" fill="var(--ink)">Flow / Diff.</text>
+                  <text x="198" y="47" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.8" fill="var(--ink-muted)">Action Head</text>
+                  <text x="198" y="58" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.4" fill="var(--ink-muted)">Chunked</text>
+                </svg>
+              </div>
+
+              <ul class="p-rows">
+                <li><span>LIBERO-2000</span><span class="p-val">96.9&ndash;98.1%</span></li>
+                <li><span>16-Bmk VLM</span><span class="p-val is-err">2.99&ndash;4.89%</span></li>
+                <li><span>OOD Pro</span><span class="p-val is-err">49.7&ndash;53.3%</span></li>
+                <li><span>Native RL</span><span class="p-val">Severed</span></li>
+              </ul>
+            </div>
+
+            <!-- Col 2: Unadapted Native RUAs -->
+            <div class="p-col" data-kind="rua" tabindex="0">
+              <div class="p-head">
+                <span class="p-idx">02 / RL-ONLY VLM</span>
+                <span class="p-tag">VERBOSE COT</span>
+              </div>
+              <h3 class="p-title">Unadapted RUAs</h3>
+              <div class="p-sub">PEAR-27B &middot; Raw VLM Agents</div>
+
+              <div class="p-svg-box">
+                <svg viewBox="0 0 240 94" width="100%" aria-label="Unadapted Native RUA architecture schematic">
+                  <rect x="2" y="22" width="42" height="38" rx="2" fill="var(--bg)" stroke="var(--ink-muted)" stroke-width="1"/>
+                  <text x="23" y="39" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.3" fill="var(--ink)">RGB</text>
+                  <text x="23" y="50" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.8" fill="var(--ink-muted)">+ Text</text>
+
+                  <line x1="44" y1="41" x2="55" y2="41" stroke="var(--ink-muted)" stroke-width="1"/>
+                  <polygon points="55,38.5 60,41 55,43.5" fill="var(--ink-muted)"/>
+
+                  <rect x="61" y="18" width="54" height="46" rx="2" fill="var(--bg)" stroke="var(--ink)" stroke-width="1"/>
+                  <text x="88" y="39" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.4" font-weight="500" fill="var(--ink)">Raw VLM</text>
+                  <text x="88" y="51" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.6" fill="var(--ink-muted)">No CPT</text>
+
+                  <line x1="115" y1="41" x2="126" y2="41" stroke="var(--ink-muted)" stroke-width="1"/>
+                  <polygon points="126,38.5 131,41 126,43.5" fill="var(--ink-muted)"/>
+
+                  <rect x="132" y="14" width="60" height="54" rx="2" fill="var(--bg)" stroke="var(--brick)" stroke-width="1" stroke-dasharray="3 2.5"/>
+                  <text x="162" y="33" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.1" font-weight="500" fill="var(--ink)">xhigh CoT</text>
+                  <text x="162" y="45" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.6" fill="var(--ink-muted)">1000s tok</text>
+                  <text x="162" y="57" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.5" fill="var(--brick)">Latency wall</text>
+                  <text x="162" y="88" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.8" fill="var(--brick)">−52.5 pp at low CoT</text>
+
+                  <line x1="192" y1="41" x2="200" y2="41" stroke="var(--ink-muted)" stroke-width="1"/>
+                  <polygon points="200,38.5 205,41 200,43.5" fill="var(--ink-muted)"/>
+
+                  <rect x="206" y="22" width="32" height="38" rx="2" fill="var(--bg)" stroke="var(--ink-muted)" stroke-width="1"/>
+                  <text x="222" y="39" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.8" fill="var(--ink)">JSON</text>
+                  <text x="222" y="50" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.4" fill="var(--ink-muted)">ΔEEF</text>
+                </svg>
+              </div>
+
+              <ul class="p-rows">
+                <li><span>LIBERO (xhigh)</span><span class="p-val">74.40%</span></li>
+                <li><span>LIBERO (low)</span><span class="p-val is-err">21.90%</span></li>
+                <li><span>16-Bmk VLM</span><span class="p-val">69.82%</span></li>
+                <li><span>Edge Deploy</span><span class="p-val">Multi-GPU</span></li>
+              </ul>
+            </div>
+
+            <!-- Col 3: SPAR-9B (Ours) -->
+            <div class="p-col is-ours" data-kind="spar" tabindex="0">
+              <div class="p-head">
+                <span class="p-idx">03 / FULL-LIFECYCLE</span>
+                <span class="p-tag is-accent">OURS</span>
+              </div>
+              <h3 class="p-title">SPAR-9B</h3>
+              <div class="p-sub">Qwen3.5-9B &middot; CPT + Co-SFT + FDPO</div>
+
+              <div class="p-svg-box">
+                <svg viewBox="0 0 240 94" width="100%" aria-label="SPAR-9B full-lifecycle architecture schematic">
+                  <rect x="2" y="20" width="46" height="42" rx="2" fill="var(--bg)" stroke="var(--ink)" stroke-width="1"/>
+                  <text x="25" y="38" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.3" font-weight="500" fill="var(--ink)">3× RGB</text>
+                  <text x="25" y="50" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.7" fill="var(--ink-muted)">+ 14-DoF</text>
+
+                  <line x1="48" y1="41" x2="60" y2="41" stroke="var(--accent)" stroke-width="1.2"/>
+                  <polygon points="60,38.5 65,41 60,43.5" fill="var(--accent)"/>
+
+                  <rect x="66" y="11" width="106" height="60" rx="2" fill="var(--inset)" stroke="var(--accent)" stroke-width="1.2"/>
+                  <text x="119" y="29" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" font-weight="500" fill="var(--ink)">Qwen3.5-9B</text>
+                  <text x="119" y="42" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.7" fill="var(--accent)">Embodied CPT (~45B)</text>
+                  <text x="119" y="53" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.7" fill="var(--ink-body)">278K Co-SFT + FDPO</text>
+                  <text x="119" y="64" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.3" fill="var(--ink-muted)">Zero Action Heads</text>
+                  <text x="119" y="88" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.8" font-weight="500" fill="var(--accent)">System 2 → 1 internalized</text>
+
+                  <line x1="172" y1="41" x2="184" y2="41" stroke="var(--accent)" stroke-width="1.2"/>
+                  <polygon points="184,38.5 189,41 184,43.5" fill="var(--accent)"/>
+
+                  <rect x="190" y="20" width="48" height="42" rx="2" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.1"/>
+                  <text x="214" y="36" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.3" font-weight="500" fill="var(--ink)">0-CoT</text>
+                  <text x="214" y="47" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.6" fill="var(--ink-body)">JSON ΔEEF</text>
+                  <text x="214" y="57" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.2" fill="var(--accent)">92ms SIM</text>
+                </svg>
+              </div>
+
+              <ul class="p-rows">
+                <li><span>LIBERO 0-CoT</span><span class="p-val is-accent">99.50%</span></li>
+                <li><span>16-Bmk VLM</span><span class="p-val is-accent">73.25% (+5.09)</span></li>
+                <li><span>OOD Pro</span><span class="p-val is-accent">79.15% (+25.9)</span></li>
+                <li><span>LIBERO 2-cam</span><span class="p-val is-accent">92.0 ms (&gt;10 Hz)</span></li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 03 · FULL-LIFECYCLE METHOD (4 ANIMATED INTERACTIVE PLATES) -->
+        <section class="essay-section" id="method">
+          <div class="sec-kicker">03 &middot; FULL-LIFECYCLE METHOD</div>
+          <h2 class="sec-title">Four progressive stages inside one unmodified 9B foundation model.</h2>
+          <p class="prose">
+            Every stage operates strictly inside the native vision&ndash;text interface of Qwen3.5-9B &mdash; zero action heads, zero discrete action tokens, and zero vocabulary edits. Step through all four interactive modules below to inspect how raw hardware streams become reflexive closed-loop control.
+          </p>
+
+          <!-- ============================================================
+               3.1 DATA ENGINE & 4-STAGE PHYSICAL SETPOINT TOKENIZER
+               ============================================================ -->
+          <div class="method-plate" id="method-tokenizer">
+            <div class="mplate-head">
+              <div>
+                <div class="mplate-kicker">3.1 &middot; DATA ENGINE &amp; PHYSICAL SETPOINT TOKENIZER</div>
+                <h3 class="mplate-title">Converting raw 30 Hz streams into compact JSON macro-setpoints</h3>
+              </div>
+              <div class="mplate-meta">~500K real trajs &middot; 7 robots &middot; RoboCoin 30 Hz</div>
+            </div>
+
+            <div class="mplate-bar">
+              <div class="mplate-tabs" role="tablist" aria-label="Tokenizer stages">
+                <button class="mplate-tab active" role="tab" aria-selected="true" type="button" data-tok-stage="1">1. SO(3) Unwrap</button>
+                <button class="mplate-tab" role="tab" aria-selected="false" type="button" data-tok-stage="2">2. Chord &amp; SLERP</button>
+                <button class="mplate-tab" role="tab" aria-selected="false" type="button" data-tok-stage="3">3. Schmitt Gripper</button>
+                <button class="mplate-tab" role="tab" aria-selected="false" type="button" data-tok-stage="4">4. Idle Compress</button>
+              </div>
+              <div class="mplate-ctrls">
+                <button class="ctrl-btn" id="tok-play-btn" type="button">Pause</button>
+                <span class="ctrl-dot">&middot;</span>
+                <button class="ctrl-btn active" id="tok-auto-btn" type="button" aria-pressed="true">Auto-Step</button>
+              </div>
+            </div>
+
+            <div class="tok-body">
+              <div class="tok-video-col">
+                <div class="tok-video-box">
+                  <video
+                    id="tok-video"
+                    class="tok-video"
+                    autoplay
+                    muted
+                    loop
+                    playsinline
+                    preload="metadata"
+                    poster="media/method/tokenizer_raw_clip.jpg"
+                  >
+                    <source src="media/method/tokenizer_raw_clip.mp4" type="video/mp4">
+                  </video>
+                  <div class="tok-vid-badge" id="tok-vid-badge">ROBOCOIN R1-LITE &middot; 30 Hz</div>
+                </div>
+                <div class="tok-source-cap">
+                  <strong>Open-source RoboCoin</strong> (Galaxea R1-Lite, 30 Hz) &middot; 539 raw frames &rarr; 47 macro-setpoints (11.5&times;)
+                </div>
+                <div class="tok-stage-note" id="tok-stage-note">
+                  <strong>Stage 1 &middot; Dual-Branch SO(3) Unwrapping:</strong> On this real 30 Hz Galaxea R1-Lite episode, pitch approaches +&pi;/2 and triggers 4 raw roll &plusmn;2&pi; wrap spikes (10 RPY jumps, brick dashed); dual-branch unwrapping yields 0 discontinuities.
+                </div>
+              </div>
+
+              <div class="tok-viz-col">
+                <div class="tok-svg-host" id="tok-svg-host" aria-label="Live synchronized 4-stage tokenizer waveform"></div>
+                <pre class="tok-json-out" id="tok-json-out"></pre>
+              </div>
+            </div>
+          </div>
+
+          <!-- ============================================================
+               3.2 STAGE 1 — EMBODIED CONTINUAL PRE-TRAINING (4 TASKS ANIMATED)
+               ============================================================ -->
+          <div class="method-plate" id="method-cpt">
+            <div class="mplate-head">
+              <div>
+                <div class="mplate-kicker">3.2 &middot; STAGE 1 &middot; EMBODIED CONTINUAL PRE-TRAINING (CPT)</div>
+                <h3 class="mplate-title">Embedding 3D hand&ndash;eye geometry directly into VLM weights</h3>
+              </div>
+              <div class="mplate-meta">~45B joint tok &middot; 35% Robot / 65% VLM</div>
+            </div>
+
+            <div class="mplate-bar">
+              <div class="mplate-tabs" role="tablist" aria-label="CPT pre-training objectives">
+                <button class="mplate-tab active" role="tab" aria-selected="true" type="button" data-cpt-task="t1">1. Multi-Turn</button>
+                <button class="mplate-tab" role="tab" aria-selected="false" type="button" data-cpt-task="t2">2. Visual IDM</button>
+                <button class="mplate-tab" role="tab" aria-selected="false" type="button" data-cpt-task="t3">3. Waypoints (K=4)</button>
+                <button class="mplate-tab" role="tab" aria-selected="false" type="button" data-cpt-task="t4">4. 2D&ndash;3D Grounding</button>
+              </div>
+              <div class="mplate-ctrls">
+                <button class="ctrl-btn active" id="cpt-play-btn" type="button" aria-pressed="true">Pause</button>
+              </div>
+            </div>
+
+            <div class="cpt-body" id="cpt-stage"></div>
+
+            <!-- 16K BFD Packing + Two-Stage Annealing Ribbon -->
+            <div class="cpt-ribbon">
+              <div class="cpt-ribbon-top">
+                <span class="cpt-ribbon-k">16K BFD PACKING (98.4% FILL) &middot; &eta;<sub>ViT</sub> = 0.25 &eta;<sub>LLM</sub> &middot; FP32 RECURRENT STATE</span>
+                <span class="cpt-ribbon-v">Two-Stage Broad &rarr; Dual-Arm Annealing</span>
+              </div>
+              <div class="cpt-pack-track" id="cpt-pack-track" aria-label="Step-stratified 35% robot and 65% VLM packing across two CPT stages">
+                <div class="cpt-seg s1-rob" style="width: 22%;"><span>S1 &middot; 7 Robots (35%)</span></div>
+                <div class="cpt-seg s1-vlm" style="width: 38%;"><span>Embodied &amp; General VLM (65%)</span></div>
+                <div class="cpt-seg s2-rob" style="width: 15%;"><span>S2 &middot; Dual-Arm</span></div>
+                <div class="cpt-seg s2-vlm" style="width: 25%;"><span>VLM Co-Train (60&ndash;65%)</span></div>
+              </div>
+              <div class="cpt-ribbon-foot">
+                <span>Stage 1 (~26&ndash;31B tok): YAM, Galaxea R1/Lite, AgiBot G1, AgileX, Realman, DROID</span>
+                <span>Stage 2 (+~17B tok): 3-cam dual-arm annealing &rarr; <strong>+14.6 pp</strong> RoboDojo-2</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ============================================================
+               3.3 STAGE 2 — MULTI-SOURCE 278K CO-SFT & LIVE REPLAY CURATION
+               ============================================================ -->
+          <div class="method-plate" id="method-sft">
+            <div class="mplate-head">
+              <div>
+                <div class="mplate-kicker">3.3 &middot; STAGE 2 &middot; MULTI-SOURCE 278K CO-SFT</div>
+                <h3 class="mplate-title">Closed-loop replay curation, VLM anchors, and untruncated 278K episodes</h3>
+              </div>
+              <div class="mplate-meta">~550K eps &middot; 8-way Ulysses SP &middot; 8&ndash;16% VLM</div>
+            </div>
+
+            <!-- 7-Suite + VLM Mix Bar -->
+            <div class="sft-mix-wrap">
+              <div class="sft-mix-head">
+                <span>7-Suite Robot Pool (84&ndash;92%) + Targeted VLM Anchors (8&ndash;16%)</span>
+                <span class="sft-mix-stat">LPT Bin Packing: straggler idle 19.37% &rarr; <strong>0.13%</strong></span>
+              </div>
+              <div class="sft-mix-bar" role="img" aria-label="Stage 2 Co-SFT data composition">
+                <span class="sft-m-seg m-rob" style="width: 86%;">LIBERO &middot; RoboDojo &middot; RoboCasa-24 &middot; RoboTwin 2.0 &middot; BridgeData V2 &middot; Fractal &middot; CALVIN</span>
+                <span class="sft-m-seg m-vlm" style="width: 14%;">VLM 8&ndash;16%</span>
+              </div>
+              <div class="sft-anchor-tags">
+                <span><strong>35%</strong> 2D Pointing &amp; Affordance</span>
+                <span><strong>35%</strong> Embodied Spatial</span>
+                <span><strong>24%</strong> Vision / OCR / STEM</span>
+                <span><strong>6%</strong> Pure-Text Anchors (0% JSON leakage)</span>
+              </div>
+            </div>
+
+            <!-- Live Physics Replay Filtering Animator -->
+            <div class="mplate-bar mplate-bar-inner">
+              <div class="mplate-tabs" role="tablist" aria-label="Replay curation cases">
+                <button class="mplate-tab active" role="tab" aria-selected="true" type="button" data-sft-case="pass">&#10004; Verified Kept</button>
+                <button class="mplate-tab" role="tab" aria-selected="false" type="button" data-sft-case="fail">&#10008; Failed Discarded</button>
+                <button class="mplate-tab" role="tab" aria-selected="false" type="button" data-sft-case="stall">&#9680; Jammed mask = 0</button>
+              </div>
+              <div class="mplate-ctrls">
+                <button class="ctrl-btn active" id="sft-mode-think" type="button" data-sft-mode="think">Think (~22 tok)</button>
+                <span class="ctrl-dot">&middot;</span>
+                <button class="ctrl-btn" id="sft-mode-fast" type="button" data-sft-mode="fast">0-CoT Fast</button>
+                <span class="ctrl-dot">&middot;</span>
+                <button class="ctrl-btn active" id="sft-play-btn" type="button" aria-pressed="true">Pause</button>
+              </div>
+            </div>
+
+            <div class="sft-body" id="sft-stage"></div>
+          </div>
+
+          <!-- ============================================================
+               3.4 STAGE 3 — FDPO ONLINE RL (STEP PROGRESSION + INTERACTIVE GAMMA LAB)
+               ============================================================ -->
+          <div class="method-plate" id="method-fdpo">
+            <div class="mplate-head">
+              <div>
+                <div class="mplate-kicker">3.4 &middot; STAGE 3 &middot; FRONTIER-DISCOUNTED POLICY OPTIMIZATION (FDPO)</div>
+                <h3 class="mplate-title">Monotone frontier discounting for multi-turn online robotic RL</h3>
+              </div>
+              <div class="mplate-meta">&gamma;=0.94 &middot; &beta;=0.5 &middot; TB-Norm &middot; SCAH (K=24)</div>
+            </div>
+
+            <div class="mplate-bar">
+              <div class="mplate-tabs" role="tablist" aria-label="FDPO interactive views">
+                <button class="mplate-tab active" role="tab" aria-selected="true" type="button" data-fdpo-view="curve">A. Live Training Curve (Step 0 &rarr; 40)</button>
+                <button class="mplate-tab" role="tab" aria-selected="false" type="button" data-fdpo-view="lab">B. Interactive &gamma; Credit Simulator</button>
+              </div>
+              <div class="mplate-ctrls" id="fdpo-curve-ctrls">
+                <button class="ctrl-btn active" id="rl-play-btn" type="button" aria-pressed="true">Pause</button>
+                <span class="ctrl-dot">&middot;</span>
+                <label class="rl-step-label" for="rl-step-slider">Step <strong id="rl-step-readout">40</strong></label>
+                <input class="gamma-slider rl-slider" id="rl-step-slider" type="range" min="0" max="7" step="1" value="7" aria-label="RL training checkpoint step">
+              </div>
+            </div>
+
+            <!-- Sub-Plate A: Real Step-by-Step FDPO RL Progression -->
+            <div class="fdpo-view" id="fdpo-view-curve">
+              <div class="rl-metric-bar">
+                <div class="mini-tabs" role="tablist" aria-label="RL training curve metric">
+                  <button class="mini-tab active" role="tab" aria-selected="true" type="button" data-rl-metric="overall">RoboDojo-2 Avg</button>
+                  <button class="mini-tab" role="tab" aria-selected="false" type="button" data-rl-metric="tasks">Align &amp; Pickup</button>
+                  <button class="mini-tab" role="tab" aria-selected="false" type="button" data-rl-metric="hard">Unseen &amp; 5-Hard</button>
+                </div>
+                <span class="rl-budget-note">Controlled 7-task pool &middot; 0% LIBERO/VLM replay &middot; &le;11.4 h budget</span>
+              </div>
+
+              <div class="rl-svg-host" id="rl-curve-host" aria-label="Animated FDPO vs Binary DAPO vs Progress Neso RL training progression"></div>
+
+              <div class="rl-readout-strip" id="rl-readout-strip"></div>
+            </div>
+
+            <!-- Sub-Plate B: Interactive FDPO Credit-Assignment Simulator -->
+            <div class="fdpo-view is-hidden" id="fdpo-view-lab">
+              <div class="eq-plate eq-plate-inset" aria-label="FDPO credit assignment equations">
+                <div>m<sub>t</sub> = max<sub>s &le; t</sub> p<sub>s</sub> <span class="eq-note">// monotone high-watermark frontier</span></div>
+                <div>r<sub>t</sub> = I[t = T&minus;1] z + &beta; ( (m<sub>t+1</sub> &minus; m<sub>t</sub>) + min(0, p<sub>t+1</sub> &minus; p<sub>t</sub>) ) <span class="eq-note">// &beta; = 0.5</span></div>
+                <div>G<sub>t</sub> = &sum;<sub>u &ge; t</sub> &gamma;<sup>u&minus;t</sup> r<sub>u</sub> <span class="eq-note">// &gamma; = 0.94 &middot; TB-Norm: 1/G, max(&sigma;<sub>g</sub>, 0.5 &sigma;<sub>batch</sub>) &middot; SCAH: K=24, T<sub>max</sub>=max(36, &lceil;1.5 Q<sub>90</sub>&rceil;)</span></div>
+              </div>
+
+              <div class="fdpo-plate fdpo-plate-flat">
+                <div class="fdpo-bar">
+                  <div class="fdpo-tabs" role="tablist" aria-label="FDPO diagnostic scenarios">
+                    <button class="fdpo-tab active" role="tab" aria-selected="true" type="button" data-scenario="cycle">Drop &amp; Re-Grasp</button>
+                    <button class="fdpo-tab" role="tab" aria-selected="false" type="button" data-scenario="failed">Partial-Progress Stall</button>
+                    <button class="fdpo-tab" role="tab" aria-selected="false" type="button" data-scenario="binary">Fast vs. Slow Binary Win</button>
+                  </div>
+                  <div class="gamma-wrap">
+                    <label class="gamma-label" for="gamma-slider">&gamma; = <strong id="gamma-readout">0.94</strong></label>
+                    <input class="gamma-slider" id="gamma-slider" type="range" min="0.85" max="1.00" step="0.01" value="0.94" aria-label="Discount factor gamma">
+                  </div>
+                </div>
+
+                <div class="fdpo-stage">
+                  <div class="fdpo-legend" id="fdpo-legend"></div>
+                  <div class="fdpo-svg-host" id="fdpo-svg-host"></div>
+                </div>
+
+                <div class="fdpo-foot">
+                  <div>
+                    <div class="fdpo-verdict-k" id="fdpo-verdict-title"></div>
+                    <p class="fdpo-verdict-p" id="fdpo-verdict-text"></p>
+                  </div>
+                  <div class="fdpo-stats" id="fdpo-live-stats"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3-Column Mechanism Ledger -->
+            <div class="tri-ledger tri-ledger-inset">
+              <div class="tri-col">
+                <h4>01 &middot; FRONTIER GATING</h4>
+                <p>
+                  Positive shaping activates only upon advancing <code>m<sub>t</sub></code>, while regressions incur immediate penalties. Every drop&ndash;regrasp cycle yields provably non-positive return (<code>G<sub>t</sub> &le; 0</code>) with cumulative shaping bounded by <code>&beta;</code>.
+                </p>
+              </div>
+              <div class="tri-col">
+                <h4>02 &middot; TB-NORM</h4>
+                <p>
+                  Weights group mean and variance uniformly (<code>1/G</code> per trajectory) so long stuck rollouts cannot drown short wins, while flooring scale at <code>max(&sigma;<sub>g</sub>, 0.5 &sigma;<sub>batch</sub>)</code> to eliminate tiny-progress variance spikes.
+                </p>
+              </div>
+              <div class="tri-col">
+                <h4>03 &middot; SCAH (K = 24)</h4>
+                <p>
+                  Halts stalled progress rollouts after <code>K = 24</code> flat frontier turns while exempting binary tasks under <code>T<sub>max</sub> = max(36, &lceil;1.5 Q<sub>90</sub>&rceil;)</code> &mdash; delivering <strong>&gt;2&times;</strong> throughput and cutting all-fail waste from <strong>40.1% &rarr; 7.0%</strong>.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 04 · BENCHMARK AUDIT -->
+        <section class="essay-section" id="benchmarks">
+          <div class="sec-kicker">04 &middot; BENCHMARK AUDIT</div>
+          <h2 class="sec-title">Manipulation mastery without foundation-model forgetting.</h2>
+          <p class="prose">
+            Across 2,000 in-domain LIBERO rollouts, four-axis zero-shot OOD perturbations, and a 59,214-sample 16-benchmark multimodal audit, <strong>SPAR-9B</strong> surpasses both specialized action-head VLAs and 3&times; larger native agents while lifting underlying VLM accuracy by <strong>+5.09 pp</strong> above the unmodified base model.
+          </p>
+
+          <div class="tab-bar" role="tablist" aria-label="Benchmark audit views">
+            <button class="tab-btn active" role="tab" aria-selected="true" type="button" data-bench-view="libero">LIBERO-2000</button>
+            <button class="tab-btn" role="tab" aria-selected="false" type="button" data-bench-view="ood">OOD LIBERO-Pro</button>
+            <button class="tab-btn" role="tab" aria-selected="false" type="button" data-bench-view="vlm">16-Bmk VLM (59,214)</button>
+            <button class="tab-btn" role="tab" aria-selected="false" type="button" data-bench-view="cot">System 2 &rarr; 1</button>
+          </div>
+
+          <div id="bench-stage"></div>
+        </section>
+
+        <!-- 05 · DUAL-ARM ROBODOJO (FULL 54-TASK UNSEEN LAYOUTS + PER-TASK COMPARISON) -->
+        <section class="essay-section" id="robodojo">
+          <div class="sec-kicker">05 &middot; DUAL-ARM ROBODOJO &amp; PER-TASK BREAKDOWN</div>
+          <h2 class="sec-title">2.95&times; PEAR-27B on Full RoboDojo &mdash; with zero-shot cross-simulator and single-arm transfer.</h2>
+          <p class="prose">
+            Evaluating all <strong>54 RoboDojo tasks on strictly held-out unseen spatial layouts</strong> (<code>layout_set = 0</code>, ~2,100 episodes; 46 tasks in Stage 2 Co-SFT, active multi-stage skills in Stage 3 FDPO RL), zero-CoT <strong>SPAR-9B + Multi-Task FDPO</strong> reaches <strong>12.27%</strong> overall across <strong>24/54</strong> non-zero skills &mdash; <strong>2.95&times;</strong> PEAR-27B (<code>xhigh</code>, 4.16%, 7/54) and <strong>3.4&times;</strong> its active task breadth at one-third the parameter count &mdash; while transferring positive gains zero-shot onto both dual-arm RoboTwin 2.0 and single-arm LIBERO with <strong>0% external replay</strong>.
+          </p>
+
+          <!-- Top Split: Full RoboDojo Headline Summary + Zero-Shot Cross-Embodiment Transfer -->
+          <div class="dojo-split">
+            <div class="dojo-left">
+              <div class="sub-head">
+                <div>
+                  <div class="sub-kicker">54 TASKS &middot; UNSEEN LAYOUTS (~2,100 EPS)</div>
+                  <h3 class="sub-title">Full RoboDojo (54 Tasks &middot; Unseen Layouts)</h3>
+                </div>
+                <span class="sub-badge is-accent">2.95&times; PEAR-27B</span>
+              </div>
+
+              <div class="suite-block dojo-summary-block">
+                <div class="slim-row">
+                  <span class="slim-name ours">SPAR-9B FDPO</span>
+                  <div class="slim-track"><div class="slim-fill ours" style="width: 81.8%;"></div></div>
+                  <span class="slim-val ours">12.27% (24/54)</span>
+                </div>
+                <div class="slim-row">
+                  <span class="slim-name">SPAR-9B Co-SFT</span>
+                  <div class="slim-track"><div class="slim-fill mid" style="width: 39.2%;"></div></div>
+                  <span class="slim-val">5.88% (17/54)</span>
+                </div>
+                <div class="slim-row">
+                  <span class="slim-name">PEAR-27B (xhigh)</span>
+                  <div class="slim-track"><div class="slim-fill base" style="width: 27.7%;"></div></div>
+                  <span class="slim-val">4.16% (7/54)</span>
+                </div>
+              </div>
+
+              <div class="dojo-mini-kpis">
+                <div class="dojo-kpi">
+                  <div class="dojo-kpi-v">24 / 54</div>
+                  <div class="dojo-kpi-k">Non-zero skills (vs. 7/54 PEAR-27B)</div>
+                </div>
+                <div class="dojo-kpi">
+                  <div class="dojo-kpi-v">0 CoT</div>
+                  <div class="dojo-kpi-k">vs. ~3.2k tok/turn PEAR-27B xhigh</div>
+                </div>
+                <div class="dojo-kpi">
+                  <div class="dojo-kpi-v">92.00%</div>
+                  <div class="dojo-kpi-k">RoboDojo-2 Unseen (94% Align · 90% Pickup)</div>
+                </div>
+              </div>
+
+              <p class="sub-note">
+                Protocol: all 54 RoboDojo tasks evaluated on held-out spatial layouts (<code>layout_set = 0</code>). Co-SFT trains on 46 available tasks; multi-task FDPO trains strictly on dual-arm RoboDojo with 0% RoboTwin 2.0, LIBERO, or VLM replay. PEAR-27B is evaluated at its official <code>xhigh</code> budget (not evaluated in <code>low</code> mode on Full RoboDojo).
+              </p>
+            </div>
+
+            <div class="dojo-right">
+              <div class="sub-head">
+                <div>
+                  <div class="sub-kicker">CROSS-EMBODIMENT TRANSFER</div>
+                  <h3 class="sub-title">Zero-Shot Transfer Flow</h3>
+                </div>
+                <span class="sub-badge is-accent">0% Replay</span>
+              </div>
+
+              <svg viewBox="0 0 340 364" width="100%" aria-label="Zero-shot cross-embodiment transfer from dual-arm RoboDojo FDPO to RoboTwin 2.0, single-arm LIBERO, and 16-benchmark VLM">
+                <rect x="1" y="2" width="338" height="62" rx="2" fill="var(--inset)" stroke="var(--ink)" stroke-width="1.1"/>
+                <text x="14" y="19" font-family="JetBrains Mono, monospace" font-size="8" fill="var(--ink-muted)" letter-spacing="0.6">SOURCE ONLINE RL POLICY</text>
+                <text x="14" y="36" font-family="Inter, sans-serif" font-size="11.5" font-weight="500" fill="var(--ink)">14-DoF Dual-Arm RoboDojo · FDPO</text>
+                <line x1="14" y1="44" x2="326" y2="44" stroke="var(--rule)" stroke-width="1"/>
+                <text x="14" y="57" font-family="JetBrains Mono, monospace" font-size="8.2" font-weight="500" fill="var(--accent)">0% RoboTwin  ·  0% LIBERO  ·  0% VLM Replay</text>
+
+                <line x1="20" y1="64" x2="20" y2="338" stroke="var(--ink)" stroke-width="1"/>
+                <line x1="20" y1="104" x2="40" y2="104" stroke="var(--ink)" stroke-width="1"/>
+                <line x1="20" y1="162" x2="40" y2="162" stroke="var(--ink)" stroke-width="1"/>
+                <line x1="20" y1="220" x2="40" y2="220" stroke="var(--ink)" stroke-width="1"/>
+                <line x1="20" y1="278" x2="40" y2="278" stroke="var(--accent)" stroke-width="1.4"/>
+                <line x1="20" y1="338" x2="40" y2="338" stroke="var(--ink-muted)" stroke-width="1" stroke-dasharray="3 2.5"/>
+
+                <circle cx="40" cy="104" r="2.3" fill="var(--ink)"/>
+                <circle cx="40" cy="162" r="2.3" fill="var(--ink)"/>
+                <circle cx="40" cy="220" r="2.3" fill="var(--ink)"/>
+                <circle cx="40" cy="278" r="2.7" fill="var(--accent)"/>
+                <circle cx="40" cy="338" r="2.3" fill="var(--ink-muted)"/>
+
+                <rect x="48" y="81" width="290" height="46" rx="2" fill="var(--bg)" stroke="var(--rule)" stroke-width="1"/>
+                <text x="60" y="99" font-family="Inter, sans-serif" font-size="10.8" font-weight="500" fill="var(--ink)">RoboTwin 2.0 (SAPIEN Dual-Arm)</text>
+                <text x="60" y="117" font-family="JetBrains Mono, monospace" font-size="9.3" fill="var(--ink-muted)">45.00% → <tspan fill="var(--ink)" font-weight="500">50.00%</tspan></text>
+                <text x="326" y="110" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" font-weight="500" fill="var(--accent)">+5.00 pp</text>
+
+                <rect x="48" y="139" width="290" height="46" rx="2" fill="var(--bg)" stroke="var(--rule)" stroke-width="1"/>
+                <text x="60" y="157" font-family="Inter, sans-serif" font-size="10.8" font-weight="500" fill="var(--ink)">LIBERO-2000 (7-DoF Single-Arm)</text>
+                <text x="60" y="175" font-family="JetBrains Mono, monospace" font-size="9.3" fill="var(--ink-muted)">90.75% → <tspan fill="var(--ink)" font-weight="500">94.05%</tspan></text>
+                <text x="326" y="168" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" font-weight="500" fill="var(--accent)">+3.30 pp</text>
+
+                <rect x="48" y="197" width="290" height="46" rx="2" fill="var(--bg)" stroke="var(--rule)" stroke-width="1"/>
+                <text x="60" y="215" font-family="Inter, sans-serif" font-size="10.8" font-weight="500" fill="var(--ink)">LIBERO-Plus (7 Perturbations)</text>
+                <text x="60" y="233" font-family="JetBrains Mono, monospace" font-size="9.3" fill="var(--ink-muted)">78.91% → <tspan fill="var(--ink)" font-weight="500">83.43%</tspan></text>
+                <text x="326" y="226" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" font-weight="500" fill="var(--accent)">+4.52 pp</text>
+
+                <rect x="48" y="255" width="290" height="46" rx="2" fill="var(--inset)" stroke="var(--accent)" stroke-width="1.1"/>
+                <text x="60" y="273" font-family="Inter, sans-serif" font-size="10.8" font-weight="500" fill="var(--ink)">LIBERO-Pro (4-OOD Shifts)</text>
+                <text x="60" y="291" font-family="JetBrains Mono, monospace" font-size="9.3" fill="var(--ink-muted)">68.86% → <tspan fill="var(--ink)" font-weight="500">75.73%</tspan></text>
+                <text x="326" y="284" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10.6" font-weight="500" fill="var(--accent)">+6.87 pp</text>
+
+                <rect x="48" y="315" width="290" height="46" rx="2" fill="var(--bg)" stroke="var(--rule)" stroke-width="1"/>
+                <text x="60" y="333" font-family="Inter, sans-serif" font-size="10.8" font-weight="500" fill="var(--ink)">16-Benchmark VLM Audit</text>
+                <text x="60" y="351" font-family="JetBrains Mono, monospace" font-size="9.3" fill="var(--ink-muted)">73.09% → <tspan fill="var(--ink)" font-weight="500">73.00%</tspan></text>
+                <text x="326" y="344" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9.3" fill="var(--ink-muted)">Preserved</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Per-Task Full RoboDojo Comparison Explorer (All 28 Active Tasks) -->
+          <div class="dojo-pertask" id="dojo-pertask">
+            <div class="sub-head">
+              <div>
+                <div class="sub-kicker">PER-TASK EVALUATION &middot; HELD-OUT UNSEEN LAYOUTS</div>
+                <h3 class="sub-title">All 28 Active RoboDojo Tasks (of 54 Evaluated)</h3>
+              </div>
+              <div class="mini-tabs" role="tablist" aria-label="Per-task RoboDojo sort order">
+                <button class="mini-tab active" role="tab" aria-selected="true" type="button" data-dojo-sort="spar">All Active (28)</button>
+                <button class="mini-tab" role="tab" aria-selected="false" type="button" data-dojo-sort="gain">Sort: SPAR Gain</button>
+                <button class="mini-tab" role="tab" aria-selected="false" type="button" data-dojo-sort="pear">Sort: PEAR-27B</button>
+              </div>
+            </div>
+
+            <div class="pt-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--accent);"></span>SPAR-9B + Multi-Task FDPO (0-CoT, 24/54)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--stone-mid);"></span>SPAR-9B Co-SFT (0-CoT, 17/54)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--stone);border:1px solid var(--rule-mid);"></span>PEAR-27B (xhigh, 7/54)</span>
+            </div>
+
+            <div class="pt-table" id="dojo-pertask-rows"></div>
+
+            <p class="sub-note">
+              Every task among all 54 Full RoboDojo benchmarks where at least one model achieves &gt;0% success on strictly held-out unseen layouts is listed above (28 active tasks; the remaining 26 tasks score 0.0% across all three models). SPAR-9B FDPO leads or ties on 21 of 28 active tasks in zero-CoT mode.
+            </p>
+          </div>
+        </section>
+
+        <!-- 06 · 16-BENCHMARK VLM AUDIT & VLA CATASTROPHIC COLLAPSE -->
+        <section class="essay-section" id="vlm-audit">
+          <div class="sec-kicker">06 &middot; 16-BENCHMARK VLM AUDIT &amp; VLA COLLAPSE</div>
+          <h2 class="sec-title">Auditing catastrophic VLM forgetting across 59,214 multimodal samples.</h2>
+          <p class="prose">
+            To test whether foundation-model forgetting disappears under industrial-scale robot pre-training (20K&ndash;100K+ hours) or Mixture-of-Transformers (MoT) parameter isolation, we audit every major open-weight VLA and native agent across <strong>16 general text, visual perception, embodied physics, and 2D pointing benchmarks (59,214 samples)</strong>. Severe multimodal degradation and universal <strong>2D spatial pointing collapse (0.00&ndash;5.24%)</strong> persist across both demonstration-tuned and 100K-hr MoT VLAs, whereas full-lifecycle <strong>SPAR-9B</strong> lifts overall VLM accuracy by <strong>+5.09 pp</strong> over Qwen3.5-9B Base &mdash; winning <strong>15 of 16</strong> benchmarks with <strong>0.0% JSON action leakage</strong>.
+          </p>
+
+          <div class="tab-bar" role="tablist" aria-label="16-benchmark VLM audit views">
+            <button class="tab-btn active" role="tab" aria-selected="true" type="button" data-vlm-view="collapse">View 1 &middot; SOTA VLA Collapse (4 Groups)</button>
+            <button class="tab-btn" role="tab" aria-selected="false" type="button" data-vlm-view="bmk16">View 2 &middot; All 16 Benchmarks (59,214)</button>
+          </div>
+
+          <div class="vlm-plate" id="vlm-audit-stage"></div>
+
+          <div class="vlm-insight">
+            <strong>Mechanism insight:</strong> Even 100K-hr Mixture-of-Transformers architectures (<code>Xiaomi-Robotics-1 MoT</code>, <span class="is-err">5.24%</span> 2D pointing; <code>HY-VLA-0.5</code>, <span class="is-err">0.00%</span>) and action-only robotic SFT (<span class="is-err">&minus;44.4 pp</span> pointing drop at 0% VLM) collapse pixel-level grounding once autoregressive multimodal co-supervision is dropped and continuous action gradients overwrite shared vision&ndash;language features. By keeping control in native token space across <strong>35/65 Embodied CPT</strong>, <strong>8&ndash;16% VLM Co-SFT</strong>, and <strong>KL-anchored RL</strong>, SPAR strengthens all four capability groups simultaneously (<strong>73.25%</strong> overall, <strong>78.38%</strong> 2D pointing, <strong>0.0%</strong> JSON leakage).
+          </div>
+        </section>
+
+        <!-- 07 · SINGLE-GPU EDGE ENGINE (27B SCALING STRICTLY SCOPED HERE) -->
+        <section class="essay-section" id="edge">
+          <div class="sec-kicker">07 &middot; SINGLE-GPU EDGE ENGINE</div>
+          <h2 class="sec-title">From 1,823 ms multi-GPU serving to 92.0 ms LIBERO &amp; 268 ms real-world control.</h2>
+          <p class="prose">
+            Architecture-co-designed hybrid Gated DeltaNet &amp; KV prefix caching, anchored vision compaction, zero-weight suffix speculation, and a fused 32-layer persistent megakernel compress native foundation-model serving into <strong>7.8 GiB VRAM</strong> on one RTX 5090D &mdash; delivering <strong>92.0 ms P50 (&gt;10 Hz)</strong> on 2-cam <code>256&times;256</code> LIBERO, <strong>175.0&ndash;176.0 ms</strong> on 3-cam dual-arm RoboTwin 2.0 / RoboDojo (<strong>148.7 ms</strong> 3-suite mean, <strong>12.26&times;</strong> wall-clock / <strong>24.5&times;</strong> per-GPU speedup, <strong>0.000</strong> open-loop MAE), and <strong>267.9&ndash;292.9 ms P50</strong> (<strong>8.3&ndash;8.7&times;</strong> speedup, <strong>&le; 0.52 mm</strong> MAE vs. BF16) on physical 3-cam <code>640&times;480</code> AgileX Piper stations.
+          </p>
+
+          <!-- 9B / 27B Scaling Toggle -->
+          <div class="tab-bar" role="tablist" aria-label="Edge engine model scale">
+            <button class="tab-btn active" role="tab" aria-selected="true" type="button" data-edge-scale="9b">9B (1&times; RTX 5090D)</button>
+            <button class="tab-btn" role="tab" aria-selected="false" type="button" data-edge-scale="27b">27B Scaling</button>
+          </div>
+
+          <div class="wf-head">
+            <h3 class="sub-title" id="edge-wf-title">Cumulative Latency Waterfall &mdash; SPAR-9B (1&times; RTX 5090D)</h3>
+            <span class="wf-sub" id="edge-wf-sub">3-Suite Sim Mean (ms) &middot; batch=1 &middot; 0-CoT &middot; Open-Loop MAE = 0.000</span>
+          </div>
+
+          <div class="wf-list" id="edge-waterfall"></div>
+          <div class="edge-kpis" id="edge-highlights"></div>
+
+          <!-- Bottom 2-Column Plate: Turn 1->40 Flat Curve + 10,000-Episode Quantization Audit -->
+          <div class="edge-bottom">
+            <div class="edge-col">
+              <div class="sub-head">
+                <div>
+                  <div class="sub-kicker">ANCHORED VISION COMPACTION &middot; M=8, W=6</div>
+                  <h3 class="sub-title">Turn 1 &rarr; 40 Flat Latency</h3>
+                </div>
+                <span class="sub-badge is-accent">111.7 ms</span>
+              </div>
+
+              <svg viewBox="0 0 360 212" width="100%" aria-label="Turn 1 to Turn 40 flat latency curve at 111.7 ms under anchored periodic vision compaction">
+                <line x1="38" y1="20" x2="346" y2="20" stroke="var(--rule)" stroke-width="1"/>
+                <line x1="38" y1="66" x2="346" y2="66" stroke="var(--rule)" stroke-width="1"/>
+                <line x1="38" y1="112" x2="346" y2="112" stroke="var(--rule)" stroke-width="1"/>
+                <line x1="38" y1="158" x2="346" y2="158" stroke="var(--ink)" stroke-width="1" stroke-opacity="0.35"/>
+
+                <text x="31" y="23" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.5" fill="var(--ink-muted)">300</text>
+                <text x="31" y="69" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.5" fill="var(--ink-muted)">200</text>
+                <text x="31" y="115" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.5" fill="var(--ink-muted)">100</text>
+                <text x="31" y="161" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.5" fill="var(--ink-muted)">0 ms</text>
+
+                <line x1="38" y1="112" x2="346" y2="112" stroke="var(--ink-muted)" stroke-width="1" stroke-dasharray="2 3"/>
+                <text x="346" y="104" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="var(--ink-muted)">100 ms (10 Hz)</text>
+
+                <path d="M 44 117 Q 140 98, 232 66 T 340 22" fill="none" stroke="var(--brick)" stroke-width="1.35" stroke-dasharray="4 3.5"/>
+                <text x="262" y="33" font-family="JetBrains Mono, monospace" font-size="8.2" fill="var(--brick)">Uncompacted</text>
+
+                <path d="M 44 116 L 108 112 L 144 117 L 208 110 L 244 114 L 308 107 L 340 107" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
+                <circle cx="44" cy="116" r="2.8" fill="var(--accent)"/>
+                <circle cx="340" cy="107" r="3.2" fill="var(--accent)"/>
+
+                <text x="338" y="130" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.8" font-weight="500" fill="var(--ink)">T40: 111.7 ms (97.50% acc)</text>
+
+                <text x="44" y="176" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="var(--ink-muted)">T1</text>
+                <text x="144" y="176" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="var(--ink-muted)">T14</text>
+                <text x="244" y="176" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="var(--ink-muted)">T27</text>
+                <text x="340" y="176" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="var(--ink-muted)">T40</text>
+                <text x="192" y="198" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.2" fill="var(--ink-muted)">Pinned Turn-0 + Latest 6 RGB (&lt;15K tok)</text>
+              </svg>
+
+              <p class="sub-note">
+                Aligning constant-size recurrent snapshots across 24 Gated DeltaNet layers with paged KV blocks across 8 full-attention layers yields <strong>O(1)</strong> prefill across 180+ turn physical rollouts.
+              </p>
+            </div>
+
+            <div class="edge-col">
+              <div class="sub-head">
+                <div>
+                  <div class="sub-kicker">5 TIERS &times; 2,000 LIVE EPISODES</div>
+                  <h3 class="sub-title">10,000-Ep Quantization Audit</h3>
+                </div>
+                <span class="sub-badge">2.06&times; Less Drift</span>
+              </div>
+
+              <div class="quant-list">
+                <div class="q-row">
+                  <div class="q-head">
+                    <span class="q-name">Cached BF16 (Reference)</span>
+                    <span class="q-val">98.70%</span>
+                  </div>
+                  <div class="q-track"><div class="q-fill ref" style="width: 98.7%;"></div></div>
+                  <div class="q-note">17.6 GiB VRAM &middot; lossless upper bound</div>
+                </div>
+
+                <div class="q-row ours">
+                  <div class="q-head">
+                    <span class="q-name">State-Protected FP8/BF16+FP4 (Ours)</span>
+                    <span class="q-val">97.80%</span>
+                  </div>
+                  <div class="q-track"><div class="q-fill ours" style="width: 97.8%;"></div></div>
+                  <div class="q-note">7.8 GiB &middot; 94.80% Long &middot; 98.00% greedy T=0.0</div>
+                </div>
+
+                <div class="q-row">
+                  <div class="q-head">
+                    <span class="q-name">MLP-FP4 (Non-Fused)</span>
+                    <span class="q-val">97.70%</span>
+                  </div>
+                  <div class="q-track"><div class="q-fill mid" style="width: 97.7%;"></div></div>
+                  <div class="q-note">248.3 ms steady-state P50</div>
+                </div>
+
+                <div class="q-row">
+                  <div class="q-head">
+                    <span class="q-name">Standard Mixed FP4 / FP8</span>
+                    <span class="q-val">97.55%</span>
+                  </div>
+                  <div class="q-track"><div class="q-fill mid" style="width: 97.55%;"></div></div>
+                  <div class="q-note">237.3 ms steady-state P50</div>
+                </div>
+
+                <div class="q-row err">
+                  <div class="q-head">
+                    <span class="q-name">Uniform 4-Bit (Unprotected GDN)</span>
+                    <span class="q-val">95.95% &middot; 90.80% Long</span>
+                  </div>
+                  <div class="q-track"><div class="q-fill err" style="width: 90.8%;"></div></div>
+                  <div class="q-note">Benign open-loop MAE (0.026) hides severe recurrent drift (&minus;4.0 pp on 50-turn Long).</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 08 · CITATION & CONTRIBUTIONS -->
+        <section class="essay-section" id="citation">
+          <div class="sec-kicker">08 &middot; CITATION &amp; CONTRIBUTIONS</div>
+          <h2 class="sec-title">Reference &amp; author ledger.</h2>
+
+          <div class="bibtex-box">
+            <div class="bibtex-bar">
+              <span class="bibtex-label">BibTeX</span>
+              <button class="copy-btn" id="copy-bibtex" type="button">Copy</button>
+            </div>
+            <pre class="bibtex-pre" id="bibtex-code">@article{zhang2026spar,
+  title   = {SPAR: Scaling Native Robot Control in Foundation Models from Pre-Training to Real-Time Deployment},
+  author  = {Zhang, Manyuan and Zhang, Pingrui and Lin, Jinjia and Wan, Guanglu and Hu, Jie},
+  journal = {arXiv preprint},
+  year    = {2026},
+  url     = {https://github.com/manyuan97/spar}
+}</pre>
+          </div>
+
+          <div class="contrib-block">
+            <h3 class="contrib-h3">Author Contributions</h3>
+            <ul class="contrib-list">
+              <li><strong>Manyuan Zhang</strong> <em>(Project Lead &amp; Core Contributor; <a href="mailto:zhangmanyuan97@gmail.com">zhangmanyuan97@gmail.com</a>)</em> &mdash; Project conception, method design, and full-cycle development across data, infrastructure, training, evaluation, and project presentation.</li>
+              <li><strong>Pingrui Zhang</strong> &mdash; Real-world physical robot station setup, on-robot deployment, system integration, and hardware debugging.</li>
+              <li><strong>Jinjia Lin</strong> &mdash; Technical discussions.</li>
+              <li><strong>Guanglu Wan, Jie Hu</strong> &mdash; Project Advisors.</li>
+            </ul>
+          </div>
+
+          <footer class="site-footer">
+            <div class="footer-brand">
+              <svg class="footer-svg" viewBox="0 0 64 64" width="14" height="14" aria-hidden="true">
+                <path d="M23.5 10 H16.5 L12.5 14 V25.2 L7 32 L12.5 38.8 V50 L16.5 54 H23.5" fill="none" stroke="#111315" stroke-width="5.0" stroke-linecap="square" stroke-linejoin="miter"/>
+                <path d="M40.5 10 H47.5 L51.5 14 V25.2 L57 32 L51.5 38.8 V50 L47.5 54 H40.5" fill="none" stroke="#111315" stroke-width="5.0" stroke-linecap="square" stroke-linejoin="miter"/>
+                <rect x="27" y="27" width="10" height="10" rx="1.1" transform="rotate(45 32 32)" fill="#C98A00"/>
+              </svg>
+              <strong>SPAR</strong> &middot; &copy; 2026 Meituan Robotics &middot; Apache 2.0
+            </div>
+            <div class="footer-links">
+              <a href="paper/SPAR_Technical_Report.pdf" target="_blank" rel="noopener">Paper &#8599;</a>
+              <a href="https://github.com/manyuan97/spar" target="_blank" rel="noopener">GitHub &#8599;</a>
+              <a href="https://huggingface.co/collections/manyuan97/spar" target="_blank" rel="noopener">Hugging Face &#8599;</a>
+              <a href="#top">Top &#8593;</a>
+            </div>
+          </footer>
+        </section>
+
+      </article>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

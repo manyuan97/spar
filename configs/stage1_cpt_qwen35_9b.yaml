@@ -1,0 +1,64 @@
+# Stage 1: Large-Scale Embodied Continual Pre-Training (SPAR Section 3.1)
+# Runnable launcher: examples/train/stage1_cpt/run_cpt.sh
+# Dataset class:     spar.training.cpt_dataset.MixedPackedCPTDataset
+# FSDP2 engine:      spar.rl_engine.trainer.config.SparFSDPEngineConfig
+
+launcher:
+  script: examples/train/stage1_cpt/run_cpt.sh
+  trainer_module: verl.trainer.sft_trainer
+  dataset_cls: spar.training.cpt_dataset.MixedPackedCPTDataset
+  engine_config: spar.rl_engine.trainer.config.SparFSDPEngineConfig
+  training_kernels: spar.rl_engine.models.qwen3_5.trainer.training_kernels.Qwen3_5TrainingKernels
+
+model:
+  backbone: Qwen/Qwen3.5-9B
+  architecture: unmodified_vlm  # 24 Gated DeltaNet + 8 Full-Attention layers
+  precision: bf16
+  supervised_only_head: true
+  split_cu_seqlens_from_position_ids: true
+  fast_vision_bf16: true
+
+sequence_packing:
+  strategy: best_fit_decreasing
+  max_seq_len: 16384
+  block_diagonal_mask: true
+  vit_patch_multiple: 32
+  vit_max_pixels: 262144
+
+curriculum:
+  stage1_broad:
+    joint_tokens_b: 28.0
+    robot_ratio: 0.35
+    vlm_ratio: 0.65
+    embodiments:
+      - yam_bimanual
+      - galaxea_r1
+      - galaxea_r1_lite
+      - agibot_g1
+      - agilex_cobot_magic
+      - agilex_piper
+      - realman_bimanual
+      - franka_droid
+    tasks:
+      - subtask_multi_turn_control
+      - visual_inverse_dynamics
+      - multi_step_waypoint_planning
+      - calibrated_2d_3d_pose_grounding
+  stage2_aligned_annealing:
+    joint_tokens_b: 17.0
+    robot_ratio: 0.35
+    vlm_ratio: 0.65
+    embodiments:
+      - yam_bimanual
+      - agilex_cobot_magic
+      - agilex_piper
+      - split_aloha
+
+optimizer:
+  type: adamw
+  lr_llm: 2.0e-5
+  lr_vit_scale: 0.25  # eta_ViT = 0.25 * eta_LLM prevents visual drift
+  weight_decay: 0.01
+  warmup_ratio: 0.03
+  scheduler: cosine
+  global_batch_tokens: 20971520  # ~21M tokens / optimizer step

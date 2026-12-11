@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you find SPAR useful in your research, please cite the technical report below."
+title: "SPAR: Scaling Native Robot Control in Foundation Models from Pre-Training to Real-Time Deployment"
+type: software
+authors:
+  - family-names: Zhang
+    given-names: Manyuan
+    email: zhangmanyuan97@gmail.com
+    affiliation: Meituan
+  - family-names: Zhang
+    given-names: Pingrui
+    affiliation: Meituan
+  - family-names: Lin
+    given-names: Jinjia
+    affiliation: Meituan
+  - family-names: Wan
+    given-names: Guanglu
+    affiliation: Meituan
+  - family-names: Hu
+    given-names: Jie
+    affiliation: Meituan
+repository-code: "https://github.com/manyuan97/spar"
+url: "https://manyuan97.github.io/spar/"
+license: Apache-2.0
+year: 2026
+keywords:
+  - robotics
+  - robot-use-agents
+  - vision-language-models
+  - embodied-ai
+  - reinforcement-learning
+  - continual-pretraining

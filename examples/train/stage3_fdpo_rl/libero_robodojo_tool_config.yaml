@@ -1,0 +1,15 @@
+# Combined tool config for joint LIBERO + RoboDojo FDPO online RL.
+tools:
+  - class_name: spar.rl_engine.envs.tool.EnvironmentTool
+    config:
+      type: native
+      env_class: spar.rl_engine.envs.libero.env.LiberoEnv
+      log_dir: ${oc.env:SPAR_LOG_DIR}
+  - class_name: spar.rl_engine.envs.tool.EnvironmentTool
+    config:
+      type: native
+      env_class: spar.rl_engine.envs.robodojo.env.RoboDojoEnv
+      server_n: ${oc.env:ROBODOJO_SERVER_N,1}
+      apps_per_gpu: ${oc.env:ROBODOJO_APPS_PER_GPU,8}
+      response_budget: ${oc.env:ROBODOJO_RESPONSE_BUDGET,null}
+      log_dir: ${oc.env:SPAR_LOG_DIR}
