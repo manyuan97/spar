@@ -10,11 +10,12 @@ Scaling Native Robot Control in Foundation Models
 </h3>
 
 <p align="center">
-Manyuan Zhang<sup>*†</sup>, Pingrui Zhang, Jinjia Lin, Guanglu Wan, Jie Hu
+Manyuan Zhang<sup>*</sup>, Pingrui Zhang, Jinjia Lin, Guanglu Wan, Jie Hu
 </p>
 
 <p align="center">
-<i>Meituan Robotics</i>
+<i>Meituan Robotics</i><br>
+<sub><sup>*</sup>Core contributor</sub>
 </p>
 
 <p align="center">
@@ -56,14 +57,75 @@ SPAR deploys with:
 
 ## Getting Started
 
+### Installation
+
 ```bash
 git clone https://github.com/manyuan97/spar.git && cd spar
 pip install -e ".[dev]"
 pytest -v
 ```
 
-- [Documentation](GETTING_STARTED.md)
-- [Data Engine](examples/data_engine/README.md) · [Training & RL](examples/train/README.md) · [5090D Serving](examples/serving/README.md) · [Evaluation](examples/eval/README.md)
+See [GETTING_STARTED.md](GETTING_STARTED.md) for the consolidated end-to-end guide.
+
+### Data Engine
+
+Runnable pipelines for 4-stage physical setpoint tokenization, 16K BFD Pack-Locality sharding (on a public slice of [RoboDesk](https://huggingface.co/datasets/MeituanRobotics/RoboDesk) mixed with [LLaVA-OneVision-1.5](https://huggingface.co/datasets/lmms-lab/LLaVA-OneVision-1.5-Mid-Training-85M)), and LIBERO closed-loop MuJoCo replay verification with stalled-turn loss masking (`loss_mask = 0`). See [`examples/data_engine/README.md`](examples/data_engine/README.md).
+
+```bash
+# Stage 1 CPT packing demo (4 CPT tasks + VLM mix -> 16K packed shards)
+bash examples/data_engine/run_cpt_data_demo.sh
+
+# Stage 2 LIBERO segmentation + live MuJoCo replay verification (Think & Fast JSONL)
+LIBERO_DEMO_DIR=/path/to/libero_spatial bash examples/data_engine/run_sft_libero_demo.sh
+```
+
+### Training & Online RL
+
+Full three-stage training stack for unmodified `Qwen3.5-9B`: 16K step-stratified CPT (`eta_ViT = 0.25 * eta_LLM`), 278K full-episode Co-SFT (FSDP2 + Ulysses SP), and asynchronous multi-turn FDPO + SCAH RL on [verl](https://github.com/volcengine/verl) + Ray. Install pinned `verl` patches via `bash spar/rl_engine/patches/verl/apply_verl_patches.sh third_party/verl`, and see [`examples/train/README.md`](examples/train/README.md) for multi-node setup and flags.
+
+```bash
+# Stage 1: Embodied CPT (supports downloaded SPAR-CPT-RoboDesk shards)
+MODEL_PATH=Qwen/Qwen3.5-9B DATA_DIR=./data/cpt bash examples/train/stage1_cpt/run_cpt.sh
+
+# Stage 2: Full-Episode 278K Multi-Source Co-SFT
+MODEL_PATH=manyuan97/SPAR-9B-CPT TRAIN_JSONL=./data/cosft/train.jsonl \
+  bash examples/train/stage2_cosft/run_cosft.sh
+
+# Stage 3: Multi-Turn FDPO Online RL (LIBERO / RoboDojo)
+bash examples/train/stage3_fdpo_rl/start_ray_node.sh combined
+MODEL_PATH=manyuan97/SPAR-9B-CoSFT bash examples/train/stage3_fdpo_rl/run_fdpo_libero.sh
+MODEL_PATH=manyuan97/SPAR-9B-CoSFT bash examples/train/stage3_fdpo_rl/run_fdpo_robodojo.sh
+```
+
+### Single-GPU RTX 5090D Serving
+
+SM120 single-GPU inference stack supporting zero-export online FP8, calibrated state-protected mixed precision (`MLP=NVFP4`, `Attn/GDN=FP8`, `ViT=BF16`), 170-SM persistent C++ decode megakernels (9B & 27B on 24 GB), zero-weight suffix speculation, and anchored periodic vision compaction (`M=8, W=6`). See [`examples/serving/README.md`](examples/serving/README.md) for export scripts and long-horizon benchmarks.
+
+```bash
+# Export 9B mixed megakernel checkpoint (or use PRECISION=fp8 directly without export)
+python -m spar.edge_5090d.build_9b --mode mixed --no-pruned \
+  --model /path/to/SPAR-9B-RL-LIBERO-Fast --out-root ./exported_models
+
+# Serve OpenAI-compatible policy endpoint on 1x RTX 5090D and benchmark latency
+PRECISION=megakernel_9b SPEC_METHOD=suffix SPEC_TOKENS=7 \
+  MODEL_DIR=./exported_models/SPAR-9B-RL-LIBERO-Fast_mixed_megakernel SERVED_NAME=spar-9b \
+  bash examples/serving/serve_5090d.sh
+python examples/serving/bench_5090d.py --mode endpoint --base-url http://127.0.0.1:8000/v1 --served-name spar-9b
+```
+
+### Evaluation
+
+Closed-loop evaluation clients against any OpenAI-compatible vLLM policy endpoint for single-arm LIBERO / LIBERO-Plus / LIBERO-Pro (4-OOD) and 14-DoF dual-arm RoboDojo. External simulator environments follow their official upstream installation guides; see [`examples/eval/README.md`](examples/eval/README.md).
+
+```bash
+# Single-arm LIBERO / LIBERO-Plus / LIBERO-Pro (MODE=fast or think)
+MODEL_ENDPOINT=http://127.0.0.1:8000/v1 SERVED_NAME=spar-9b MODE=fast bash examples/eval/eval_libero.sh
+MODEL_ENDPOINT=http://127.0.0.1:8000/v1 LIBERO_PLUS_REPO=/path/to/LIBERO-plus bash examples/eval/eval_libero_plus.sh
+MODEL_ENDPOINT=http://127.0.0.1:8000/v1 LIBERO_PRO_REPO=/path/to/LIBERO-PRO bash examples/eval/eval_libero_pro.sh
+
+# Dual-arm RoboDojo (Isaac Sim)
+MODEL_ENDPOINT=http://127.0.0.1:8000/v1 RUN_MODE=live ROBODOJO_ROOT=/path/to/RoboDojo bash examples/eval/eval_robodojo.sh
+```
 
 ## Models & Datasets
 

@@ -66,10 +66,11 @@ Build a state-protected mixed FP8/BF16 + calibrated FP4 MLP checkpoint and serve
 ```bash
 # Serve 9B with persistent megakernel + suffix speculation on 1x RTX 5090D
 PRECISION=megakernel_9b SPEC_METHOD=suffix SPEC_TOKENS=7 \
-  bash examples/serving/serve_5090d.sh spar-9b /path/to/SPAR-9B-RL-Fast-megakernel
+  MODEL_DIR=/path/to/SPAR-9B-RL-Fast-megakernel SERVED_NAME=spar-9b \
+  bash examples/serving/serve_5090d.sh
 
 # Benchmark latency and BPE-safe JSON validity
-python examples/serving/bench_5090d.py --mode endpoint --endpoint http://127.0.0.1:18080/v1
+python examples/serving/bench_5090d.py --mode endpoint --base-url http://127.0.0.1:8000/v1 --served-name spar-9b
 ```
 
 See [`examples/serving/README.md`](examples/serving/README.md) for 9B/27B checkpoint quantization and 40-turn compaction benchmarks.
@@ -80,12 +81,12 @@ See [`examples/serving/README.md`](examples/serving/README.md) for 9B/27B checkp
 
 ```bash
 # Single-arm LIBERO-2000 / LIBERO-Plus / LIBERO-Pro (4-OOD)
-ENDPOINT=http://127.0.0.1:18080/v1 MODE=fast bash examples/eval/eval_libero.sh
-ENDPOINT=http://127.0.0.1:18080/v1 MODE=fast bash examples/eval/eval_libero_plus.sh
-ENDPOINT=http://127.0.0.1:18080/v1 MODE=fast bash examples/eval/eval_libero_pro.sh
+MODEL_ENDPOINT=http://127.0.0.1:8000/v1 SERVED_NAME=spar-9b MODE=fast bash examples/eval/eval_libero.sh
+MODEL_ENDPOINT=http://127.0.0.1:8000/v1 LIBERO_PLUS_REPO=/path/to/LIBERO-plus bash examples/eval/eval_libero_plus.sh
+MODEL_ENDPOINT=http://127.0.0.1:8000/v1 LIBERO_PRO_REPO=/path/to/LIBERO-PRO bash examples/eval/eval_libero_pro.sh
 
 # Dual-arm RoboDojo (54 tasks on unseen layouts / RoboDojo-2)
-ENDPOINT=http://127.0.0.1:18080/v1 bash examples/eval/eval_robodojo.sh
+MODEL_ENDPOINT=http://127.0.0.1:8000/v1 RUN_MODE=live ROBODOJO_ROOT=/path/to/RoboDojo bash examples/eval/eval_robodojo.sh
 ```
 
 See [`examples/eval/README.md`](examples/eval/README.md) for official upstream simulator setup links.
