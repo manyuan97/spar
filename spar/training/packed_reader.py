@@ -302,15 +302,19 @@ class PackedNpySource:
         self.max_open_parts = max(1, int(max_open_parts))
 
         self.parts: list[tuple[str, int]] = []
+        index_dir = Path(self.index_path).resolve().parent
         for raw_line in Path(self.index_path).read_text().splitlines():
             line = raw_line.strip()
             if not line:
                 continue
             prefix, count_str = line.rsplit(":", 1)
+            prefix_s = prefix.strip()
+            if not os.path.isabs(prefix_s):
+                prefix_s = str((index_dir / prefix_s).resolve())
             count = int(count_str.strip())
             if count <= 0:
                 raise ValueError(f"Non-positive part count in {self.index_path}: {line}")
-            self.parts.append((prefix.strip(), count))
+            self.parts.append((prefix_s, count))
         if not self.parts:
             raise ValueError(f"Empty packed index: {self.index_path}")
         self.ends = np.cumsum([c for _, c in self.parts], dtype=np.int64)
@@ -380,6 +384,15 @@ class PackedNpySource:
         with open(meta_path, "rb") as f:
             f.seek(int(offsets[row_in_part]))
             meta = json.loads(f.readline())
+        shard_dir = os.path.dirname(meta_path)
+        rbp = meta.get("row_bin_path")
+        if isinstance(rbp, str) and rbp and not os.path.isabs(rbp):
+            meta["row_bin_path"] = os.path.normpath(os.path.join(shard_dir, rbp))
+        for doc_imgs in meta.get("images_info", ()):
+            for im in doc_imgs:
+                bp = im.get("bin_path")
+                if isinstance(bp, str) and bp and not os.path.isabs(bp):
+                    im["bin_path"] = os.path.normpath(os.path.join(shard_dir, bp))
         return tokens[row_in_part], types[row_in_part], meta
 
 
