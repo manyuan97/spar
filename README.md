@@ -22,6 +22,10 @@ Manyuan Zhang<sup>*</sup>, Pingrui Zhang, Jinjia Lin, Guanglu Wan, Jie Hu
 | <a href="https://manyuan97.github.io/spar/"><b>Project Page</b></a> | <a href="assets/paper/SPAR_Technical_Report.pdf"><b>Paper</b></a> | <a href="https://huggingface.co/collections/manyuan97/spar"><b>Models</b></a> | <a href="GETTING_STARTED.md"><b>Documentation</b></a> |
 </p>
 
+<p align="center">
+  <img alt="SPAR-9B Benchmark and Real-Time Edge Speed Overview" src="assets/spar_benchmark_overview.png" width="100%">
+</p>
+
 ---
 
 ## About
