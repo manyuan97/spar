@@ -51,6 +51,7 @@ SPAR deploys with:
 
 ## News
 
+- **[2026/12]** Released the pre-tokenized Stage 1 embodied CPT corpus ([`SPAR-CPT-RoboDesk`](https://huggingface.co/datasets/manyuan97/SPAR-CPT-RoboDesk): 6 open-source RoboDesk sources, 306K episodes, 537.7K packed 16K rows, 8.68B tokens) with relative-path portable indices and balanced sampling presets.
 - **[2026/12]** Released open-weight checkpoints (`SPAR-9B-CPT`, `SPAR-9B-CoSFT`, `SPAR-9B-RL-LIBERO-Fast`, `SPAR-9B-RL-LIBERO-Think`) and the simulation-only Co-SFT dataset ([`SPAR-CoSFT-Sim`](https://huggingface.co/datasets/manyuan97/SPAR-CoSFT-Sim)) on [Hugging Face](https://huggingface.co/collections/manyuan97/spar), alongside the [technical report](assets/paper/SPAR_Technical_Report.pdf), [project page](https://manyuan97.github.io/spar/), data engine demos, CPT / Co-SFT / FDPO RL training stack, SM120 RTX 5090D serving engine, and closed-loop evaluation clients.
 
 ## Getting Started
@@ -72,6 +73,7 @@ pytest -v
 | `SPAR-9B-CoSFT` | Stage 2 Co-SFT | Think + 0-CoT | [SPAR-9B-CoSFT](https://huggingface.co/manyuan97/SPAR-9B-CoSFT) |
 | `SPAR-9B-RL-LIBERO-Fast` | Stage 3 RL | 0-CoT Fast | [SPAR-9B-RL-LIBERO-Fast](https://huggingface.co/manyuan97/SPAR-9B-RL-LIBERO-Fast) |
 | `SPAR-9B-RL-LIBERO-Think` | Stage 3 RL | Think CoT | [SPAR-9B-RL-LIBERO-Think](https://huggingface.co/manyuan97/SPAR-9B-RL-LIBERO-Think) |
+| `SPAR-CPT-RoboDesk` | Stage 1 Dataset | 306K real-robot episodes (8.68B tok) | [SPAR-CPT-RoboDesk](https://huggingface.co/datasets/manyuan97/SPAR-CPT-RoboDesk) |
 | `SPAR-CoSFT-Sim` | Stage 2 Dataset | 33.6K simulation-only episodes | [SPAR-CoSFT-Sim](https://huggingface.co/datasets/manyuan97/SPAR-CoSFT-Sim) |
 
 ## Supported Environments
