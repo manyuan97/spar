@@ -23,7 +23,15 @@ Manyuan Zhang<sup>*</sup>, Pingrui Zhang, Jinjia Lin, Guanglu Wan, Jie Hu
 </p>
 
 <p align="center">
-  <img alt="SPAR-9B Benchmark and Real-Time Edge Speed Overview" src="assets/spar_benchmark_overview.png" width="100%">
+  <img alt="SPAR-9B LIBERO-2000, LIBERO-Plus, and Zero-Shot OOD LIBERO-Pro" src="assets/spar_results_libero.png" width="100%">
+</p>
+
+<p align="center">
+  <img alt="SPAR-9B 16-Benchmark VLM Audit vs. VLA Collapse" src="assets/spar_results_vlm.png" width="100%">
+</p>
+
+<p align="center">
+  <img alt="SPAR-9B Dual-Arm RoboDojo Scaling and Single-GPU RTX 5090D Edge Speed" src="assets/spar_results_robodojo_speed.png" width="100%">
 </p>
 
 ---
