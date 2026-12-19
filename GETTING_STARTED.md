@@ -87,7 +87,7 @@ MODEL_ENDPOINT=http://127.0.0.1:8000/v1 SERVED_NAME=spar-9b MODE=fast bash examp
 MODEL_ENDPOINT=http://127.0.0.1:8000/v1 LIBERO_PLUS_REPO=/path/to/LIBERO-plus bash examples/eval/eval_libero_plus.sh
 MODEL_ENDPOINT=http://127.0.0.1:8000/v1 LIBERO_PRO_REPO=/path/to/LIBERO-PRO bash examples/eval/eval_libero_pro.sh
 
-# Dual-arm RoboDojo (Strat-432 / RoboDojo-2) & RoboTwin 2.0 (10-task demo_clean 100 eps)
+# Dual-arm RoboDojo (Full-2,092 / Strat-432 / RoboDojo-2) & RoboTwin 2.0 (10-task demo_clean 100 eps)
 MODEL_ENDPOINT=http://127.0.0.1:8000/v1 ROBODOJO_ROOT=/path/to/RoboDojo bash examples/eval/eval_robodojo.sh
 MODEL_ENDPOINT=http://127.0.0.1:8000/v1 ROBOTWIN_ROOT=/path/to/RoboTwin bash examples/eval/eval_robotwin2.sh
 

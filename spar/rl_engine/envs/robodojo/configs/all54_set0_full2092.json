@@ -1,0 +1,816 @@
+{
+  "env_class": "spar.rl_engine.envs.robodojo.env.RoboDojoEnv",
+  "data_source": "task_name",
+  "env": [
+    {
+      "task_name": [
+        "align_blocks"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "classify_objects_by_language"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "fill_pen_holder"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "hang_mugs_random"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "make_toast"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "pack_objects_into_box_random"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "plug_in_charger"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "press_by_number"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "sort_nesting_dolls_by_size"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "stack_bowls"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "swap_T"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "arrange_largest_number"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "cover_blocks"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "fold_clothes"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "imitate_sorting_sequence"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "make_toast_random"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "pick_from_conveyor_by_image"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "pour_balls_into_vase"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "push_T"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "sort_nesting_dolls_by_size_random"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "stack_bowls_random"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "swap_blocks"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "arrange_largest_number_random"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "deposit_coin"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-30,32-35,38-40,42,44-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "fold_clothes_random"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "insert_key"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "match_and_pick_from_conveyor"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "play_Xylophone"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "pour_by_language"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "push_T_random"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "stack_blocks"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "store_laptop_and_headphones"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "sweep_blocks"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "build_tower"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "fasten_screws"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "general_pickup"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-28,30-50",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "insert_tubes"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "organize_table"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "play_stacking_toy"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "pour_liquid_into_cup"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "put_bottles_into_dustbin"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "stack_blocks_by_language"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "store_laptop_and_headphones_random"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "sweep_blocks_random"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "classify_objects"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "fill_egg_holder"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-27,29-34,36,38-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "hang_mugs"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "make_kong"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "pack_objects_into_box"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "play_tic_tac_toe"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "pour_liquid_into_cup_random"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "solve_equation"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "stack_blocks_random"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-24",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    },
+    {
+      "task_name": [
+        "store_tools_in_toolbox"
+      ],
+      "layout_set": [
+        0
+      ],
+      "layout_id": "0-49",
+      "config_name": [
+        "arx_x5"
+      ],
+      "random_seed": [
+        0
+      ]
+    }
+  ]
+}

@@ -2902,7 +2902,7 @@ ${codeStr.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
         <text x="32" y="145" font-family="JetBrains Mono, monospace" font-size="6.7" fill="${pal.ink}">m(t) frontier</text>
         <text x="114" y="191" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.3" fill="${pal.brick}">drop ≤ 0</text>
 
-        <text x="22" y="223" font-family="JetBrains Mono, monospace" font-size="7" fill="${pal.muted}">All-fail waste: 40.1% → 7.0% (&gt;2×)</text>
+        <text x="22" y="223" font-family="JetBrains Mono, monospace" font-size="7" fill="${pal.muted}">All-fail: 40.1% → 7.0% · &gt;2× speed</text>
         <text x="22" y="237" font-family="JetBrains Mono, monospace" font-size="7" fill="${pal.ink}">0% VLM replay · pure online physics</text>
 
         <!-- Arrow 1->2 -->
@@ -2947,8 +2947,8 @@ ${codeStr.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
         <rect x="506" y="177" width="192" height="6" rx="1" fill="${pal.track}"/>
         <rect class="lc-grow" x="506" y="177" width="152" height="6" rx="1" fill="${GOLD}"/>
 
-        <text x="506" y="200" font-family="JetBrains Mono, monospace" font-size="7.3" fill="${pal.ink}">Full RoboDojo (24/54)</text>
-        <text x="698" y="200" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7.6" font-weight="600" fill="${pal.ink}">12.27% (2.95×)</text>
+        <text x="506" y="200" font-family="JetBrains Mono, monospace" font-size="7.2" fill="${pal.ink}">RoboDojo (24/54)</text>
+        <text x="698" y="200" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7.2" font-weight="600" fill="${pal.ink}">12.27% (2.95× PEAR-27B)</text>
         <rect x="506" y="205" width="192" height="6" rx="1" fill="${pal.track}"/>
         <rect class="lc-grow" x="506" y="205" width="156" height="6" rx="1" fill="${pal.ink}"/>
 

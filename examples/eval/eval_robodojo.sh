@@ -3,8 +3,12 @@
 # Defaults match the paper evaluation protocol (T=0.5, top_p=0.95, full history,
 # simulator step-limit governed, 54-task unseen-layout Strat-432 split).
 #
-# Usage (live Isaac Sim):
+# Usage (live Isaac Sim — default Strat-432):
 #   MODEL_ENDPOINT=http://127.0.0.1:8000/v1 SERVED_NAME=spar-9b \
+#     ROBODOJO_ROOT=/path/to/RoboDojo bash examples/eval/eval_robodojo.sh
+#
+# Usage (Full-2,092: all 54 tasks x all unseen layout_set=0 layouts):
+#   EPISODES_JSON=spar/rl_engine/envs/robodojo/configs/all54_set0_full2092.json \
 #     ROBODOJO_ROOT=/path/to/RoboDojo bash examples/eval/eval_robodojo.sh
 #
 # Usage (RoboDojo-2 pickup_align 328 episodes):

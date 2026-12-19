@@ -3,7 +3,7 @@
 #
 # Defaults match Paper Table 3 exactly:
 #   - Stratified 1,400 clean episodes (4 suites x 7 categories x 50 uniform tasks)
-#     excluding the 437 corrupted/out-of-frame entries in bad_tasks.json.
+#     excluding the 437 corrupted/out-of-frame entries in bad_tasks.json (inherited from upstream PEAR).
 #   - Strips LIBERO-Plus filename variant suffixes on non-language categories, adapts the
 #     camera prompt when agentview rotation exceeds 20 deg, and applies deterministic seeded SensorNoise.
 #   - T=0.2, top_p=0.95, physics-step governed (MAX_TURNS=0).

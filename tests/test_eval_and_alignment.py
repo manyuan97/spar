@@ -24,12 +24,18 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 # ---------------------------------------------------------------------------
 def test_robodojo_episode_configs_and_defaults(tmp_path: Path) -> None:
     all54_path = REPO_ROOT / "spar/rl_engine/envs/robodojo/configs/all54_set0_432.json"
+    full2092_path = REPO_ROOT / "spar/rl_engine/envs/robodojo/configs/all54_set0_full2092.json"
     pa_path = REPO_ROOT / "spar/rl_engine/envs/robodojo/configs/pickup_align_all.json"
 
     specs_432 = eval_robodojo.load_episode_specs(all54_path)
     assert len(specs_432) == 432
     assert len({s["task_name"] for s in specs_432}) == 54
     assert all(s["layout_set"] == 0 and s["config_name"] == "arx_x5" for s in specs_432)
+
+    specs_2092 = eval_robodojo.load_episode_specs(full2092_path)
+    assert len(specs_2092) == 2092
+    assert len({s["task_name"] for s in specs_2092}) == 54
+    assert all(s["layout_set"] == 0 and s["config_name"] == "arx_x5" for s in specs_2092)
 
     specs_pa = eval_robodojo.load_episode_specs(pa_path)
     assert len(specs_pa) == 328

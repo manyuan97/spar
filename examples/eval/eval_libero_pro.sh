@@ -3,7 +3,7 @@
 #
 # Defaults match Paper Table 3 exactly:
 #   - 1,510 perturbed episodes across the 4 OOD axes (lan=400, object=370, swap=380, task=360)
-#     excluding the 43 unstable/semantically invalid task-trials in bad_tasks.json.
+#     excluding the 43 unstable/semantically invalid task-trials in bad_tasks.json (inherited from upstream PEAR).
 #   - Set INCLUDE_NONE=1 to run the full 1,910-episode split (400 unperturbed `none` + 1,510 OOD);
 #     official 4-perturbation OOD macro-average always excludes `none`.
 #   - Reads actual BDDL language_instruction for `lan`/`task`, preserves base-suite physics step
