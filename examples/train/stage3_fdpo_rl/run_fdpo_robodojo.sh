@@ -36,11 +36,11 @@ SP=${SP:-4}
 FSDP_SIZE=${FSDP_SIZE:-8}
 BATCH=${BATCH:-16}
 N=${N:-8}
-STEPS=${STEPS:-50}
+STEPS=${STEPS:-95}
 EPOCHS=${EPOCHS:-100}
 LR=${LR:-1.0e-6}
 KL_COEF=${KL_COEF:-0.01}
-USE_KL_LOSS=${USE_KL_LOSS:-true}
+USE_KL_LOSS=${USE_KL_LOSS:-false}   # final flagship runs set false (set true for beta_KL=0.01 ablation)
 CLIP_LOW=${CLIP_LOW:-0.20}
 CLIP_HIGH=${CLIP_HIGH:-0.28}
 ENABLE_THINKING=${ENABLE_THINKING:-false}

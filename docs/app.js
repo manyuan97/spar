@@ -134,13 +134,13 @@
     libero: {
       title: 'In-Domain Manipulation — LIBERO-2000',
       unit: '2,000 closed-loop episodes (4 suites × 500)',
-      big: '99.50%',
+      big: '99.55%',
       bigTone: 'normal',
-      summary: 'Without a continuous action head or test-time scratchpad, <strong>SPAR-9B (0-CoT Fast)</strong> reaches 100.0% Object, 99.8% Goal, 99.6% Spatial, and 98.6% multi-stage Long &mdash; surpassing PEAR-27B (xhigh) by +25.1 pp overall and +45.4 pp on LIBERO-Long.',
+      summary: 'Without a continuous action head or test-time scratchpad, <strong>SPAR-9B (0-CoT Fast)</strong> reaches 100.0% Spatial, 100.0% Object, 99.8% Goal, and 98.4% multi-stage Long &mdash; surpassing PEAR-27B (xhigh) by +25.2 pp overall and +45.2 pp on LIBERO-Long.',
       refLine: null,
       footnote: 'Hover or focus any row to inspect per-suite metrics below. All models evaluated under standard closed-loop LIBERO protocols.',
       rows: [
-        { name: 'SPAR-9B RL (0-CoT Fast)', sub: 'Ours · 9B Native RUA', val: 99.50, fill: 'primary', kind: 'ours', detail: 'Spatial 99.6% · Object 100.0% · Goal 99.8% · Long 98.6% — 0 reasoning tokens, 92.0 ms P50 on LIBERO (2-cam 256×256, 1× RTX 5090D).' },
+        { name: 'SPAR-9B RL (0-CoT Fast)', sub: 'Ours · 9B Native RUA', val: 99.55, fill: 'primary', kind: 'ours', detail: 'Spatial 100.0% · Object 100.0% · Goal 99.8% · Long 98.4% — 0 reasoning tokens, 92.0 ms P50 on LIBERO (2-cam 256×256, 1× RTX 5090D).' },
         { name: 'SPAR-9B RL (Think)', sub: 'Ours · 9B Compact CoT', val: 99.15, fill: 'secondary', kind: 'ours', detail: 'Spatial 99.4% · Object 100.0% · Goal 99.6% · Long 97.6% — compact ~22-token kinematic CoT.' },
         { name: 'Xiaomi-Robotics-0', sub: '4.7B Action-Head VLA', val: 98.10, fill: 'base', kind: 'other', detail: 'Spatial 98.4% · Object 99.6% · Goal 98.6% · Long 95.8% — collapses to 3.16% on 16-benchmark VLM audit.' },
         { name: 'StarVLA-OFT', sub: '4B Action-Head VLA', val: 98.00, fill: 'base', kind: 'other', detail: 'Spatial 99.0% · Object 99.8% · Goal 98.8% · Long 94.4% — continuous parallel MLP/L1 action-head VLA.' },
@@ -156,16 +156,16 @@
     ood: {
       title: 'Zero-Shot OOD Perturbations — LIBERO-Pro (4-OOD)',
       unit: 'Macro-avg across language, object, swap & task shifts (1,510 perturbed eps)',
-      big: '79.15%',
+      big: '80.25%',
       bigTone: 'normal',
-      summary: '<strong>SPAR-9B (0-CoT Fast)</strong> leads &pi;<sub>0.5</sub> by <strong>+25.9 pp</strong> and PEAR-27B by <strong>+17.1 pp</strong> under zero-shot OOD perturbations, while action-head VLAs fall to 49.7&ndash;53.3% due to scene memorization.',
+      summary: '<strong>SPAR-9B (0-CoT Fast)</strong> leads &pi;<sub>0.5</sub> by <strong>+27.0 pp</strong> and PEAR-27B by <strong>+18.2 pp</strong> under zero-shot OOD perturbations, while action-head VLAs fall to 49.7&ndash;53.3% due to scene memorization.',
       refLine: null,
-      footnote: 'Additional 7-perturbation LIBERO-Plus audit (1,400 perturbed trials): SPAR-9B RL reaches 89.71% (Think) and 89.21% (0-CoT Fast), up from 81.21% Co-SFT.',
+      footnote: 'Additional 7-perturbation LIBERO-Plus audit (1,400 perturbed trials): SPAR-9B RL reaches 89.71% (Think) and 89.64% (0-CoT Fast), up from 81.21% Co-SFT.',
       rows: [
-        { name: 'SPAR-9B RL (0-CoT Fast)', sub: 'Ours · 9B · 89.21% Plus', val: 79.15, fill: 'primary', kind: 'ours', detail: '79.15% LIBERO-Pro 4-OOD macro-avg (+25.85 pp vs. π0.5, +17.05 pp vs. PEAR-27B); 89.21% on LIBERO-Plus.' },
+        { name: 'SPAR-9B RL (0-CoT Fast)', sub: 'Ours · 9B · 89.64% Plus', val: 80.25, fill: 'primary', kind: 'ours', detail: '80.25% LIBERO-Pro 4-OOD macro-avg (+26.95 pp vs. π0.5, +18.15 pp vs. PEAR-27B); 89.64% on LIBERO-Plus.' },
         { name: 'SPAR-9B RL (Think)', sub: 'Ours · 9B · 89.71% Plus', val: 78.11, fill: 'secondary', kind: 'ours', detail: '78.11% LIBERO-Pro 4-OOD macro-avg and #1 89.71% on 7-perturbation LIBERO-Plus (1,400 trials).' },
         { name: 'SPAR-9B Co-SFT (Think)', sub: 'Ours · Pre-RL · 81.21% Plus', val: 73.95, fill: 'secondary', kind: 'ours', detail: 'Already outperforms every VLA and PEAR-27B on zero-shot OOD shifts prior to online RL.' },
-        { name: 'PEAR-27B (xhigh)', sub: '27B RL-Only Native RUA', val: 62.10, fill: 'base', kind: 'other', detail: 'Preserves language grounding better than VLAs, yet trails 3× smaller SPAR-9B by 17.05 pp.' },
+        { name: 'PEAR-27B (xhigh)', sub: '27B RL-Only Native RUA', val: 62.10, fill: 'base', kind: 'other', detail: 'Preserves language grounding better than VLAs, yet trails 3× smaller SPAR-9B by 18.15 pp.' },
         { name: 'π0.5', sub: '3B Flow-Head VLA', val: 53.30, fill: 'base', kind: 'other', detail: 'Drops from 96.90% in-domain to 53.30% OOD macro-avg (and 0.75% on task re-specification).' },
         { name: 'ABot-M0', sub: '4B+DiT Action-Head VLA', val: 49.73, fill: 'base', kind: 'other', detail: 'Loses 48 percentage points under zero-shot language, object, swap, and task perturbations.' },
         { name: 'Xiaomi-Robotics-0', sub: '4.7B Action-Head VLA', val: 49.67, fill: 'base', kind: 'other', detail: 'Drops from 98.10% in-domain to 49.67% on LIBERO-Pro as bolted heads overfit training views.' }
@@ -183,7 +183,7 @@
       rows: [
         { name: 'SPAR-9B RL (Think)', sub: 'Ours · +5.09 pp · 78.38% pt', val: 73.25, fill: 'primary', kind: 'ours', detail: '73.25% across 16 general + embodied benchmarks (59,214 samples), including 78.38% 2D spatial pointing (beats Base on 15/16, 0.0% JSON leakage).' },
         { name: 'SPAR-9B Co-SFT', sub: 'Ours · +4.93 pp vs. Base', val: 73.09, fill: 'secondary', kind: 'ours', detail: '8–16% VLM co-supervision during Stage 2 Co-SFT lifts general + embodied VLM capability +4.93 pp above Base.' },
-        { name: 'SPAR-9B RL (0-CoT Fast)', sub: 'Ours · +4.68 pp vs. Base', val: 72.84, fill: 'secondary', kind: 'ours', detail: 'Zero-CoT Fast preserves foundation-model reasoning (+4.68 pp over Base) while running LIBERO 2-cam at 92.0 ms.' },
+        { name: 'SPAR-9B RL (0-CoT Fast)', sub: 'Ours · +4.84 pp vs. Base', val: 73.00, fill: 'secondary', kind: 'ours', detail: 'Zero-CoT Fast preserves foundation-model reasoning (+4.84 pp over Base) while running LIBERO 2-cam at 92.0 ms.' },
         { name: 'Qwen3.8-27B-PEAR', sub: '27B Native RUA (+0.03 pp)', val: 69.82, fill: 'base', kind: 'other', detail: 'Retains general VLM scores via native text interface (69.82%, +0.03 pp vs. Qwen3.8-27B Base), yet trails 3× smaller SPAR-9B on embodied spatial & pointing.' },
         { name: 'Qwen3.5-9B Base', sub: 'Unmodified Base VLM', val: 68.16, fill: 'base', kind: 'other', detail: 'Reference unmodified foundation model before Embodied CPT, Co-SFT, and FDPO online RL.' },
         { name: 'Xiaomi-Robotics-1 (MoT)', sub: '5B MoT · 100K+ hrs UMI', val: 31.97, fill: 'err', kind: 'bad', detail: '31.97% overall VLM score (−33.08 pp vs. Qwen3-VL-4B Base) and collapses to 5.24% on embodied 2D pixel pointing.' },
@@ -1922,7 +1922,7 @@ ${codeStr.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
         <div class="bench-summary-strip">
           <div class="bench-big">+0.35 pp</div>
           <p class="bench-summary-copy">
-            Unadapted RL-only agents must compute 3D kinematics explicitly in verbose scratchpads &mdash; collapsing by <strong>&minus;52.5 pp</strong> when reasoning is throttled (PEAR-27B: 74.4% &rarr; 21.9%). Because Embodied CPT embeds hand&ndash;eye geometry directly into weights, <strong>SPAR-9B 0-CoT Fast (99.50%)</strong> surpasses Think mode (99.15%) at <strong>92.0 ms/step</strong> on LIBERO (2-cam 256&times;256).
+            Unadapted RL-only agents must compute 3D kinematics explicitly in verbose scratchpads &mdash; collapsing by <strong>&minus;52.5 pp</strong> when reasoning is throttled (PEAR-27B: 74.4% &rarr; 21.9%). Because Embodied CPT embeds hand&ndash;eye geometry directly into weights, <strong>SPAR-9B 0-CoT Fast (99.55%)</strong> surpasses Think mode (99.15%) at <strong>92.0 ms/step</strong> on LIBERO (2-cam 256&times;256).
           </p>
         </div>
 
@@ -1947,7 +1947,7 @@ ${codeStr.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
               <circle cx="82" cy="35.6" r="3.8" fill="${pal.accent}"/>
               <circle cx="322" cy="35.0" r="4.2" fill="${pal.accent}"/>
               <text x="94" y="53" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="500" fill="${pal.accent}">SPAR-9B · 99.15%</text>
-              <text x="334" y="38" font-family="JetBrains Mono, monospace" font-size="10" font-weight="500" fill="${pal.accent}">99.50%</text>
+              <text x="334" y="38" font-family="JetBrains Mono, monospace" font-size="10" font-weight="500" fill="${pal.accent}">99.55%</text>
               <text x="206" y="53" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="500" fill="${pal.accent}">(+0.35 pp)</text>
               <path d="M 82 83.2 L 322 184.0" fill="none" stroke="${pal.brick}" stroke-width="1.9" stroke-dasharray="5 4"/>
               <circle cx="82" cy="83.2" r="3.6" fill="${pal.brick}"/>
@@ -1962,15 +1962,15 @@ ${codeStr.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
           <div class="cot-table">
             <div class="cot-table-row">
               <div><span class="cot-row-name">SPAR-9B &middot; LIBERO-2000</span><span class="cot-row-sub">Think (~22 tok) &rarr; 0-CoT Fast</span></div>
-              <div class="cot-row-vals"><span class="cot-pair">99.15% &rarr; 99.50%</span><span class="cot-delta is-pos">+0.35 pp</span></div>
+              <div class="cot-row-vals"><span class="cot-pair">99.15% &rarr; 99.55%</span><span class="cot-delta is-pos">+0.40 pp</span></div>
             </div>
             <div class="cot-table-row">
               <div><span class="cot-row-name">SPAR-9B &middot; OOD LIBERO-Pro</span><span class="cot-row-sub">Think &rarr; 0-CoT Fast (4-OOD)</span></div>
-              <div class="cot-row-vals"><span class="cot-pair">78.11% &rarr; 79.15%</span><span class="cot-delta is-pos">+1.04 pp</span></div>
+              <div class="cot-row-vals"><span class="cot-pair">78.11% &rarr; 80.25%</span><span class="cot-delta is-pos">+2.14 pp</span></div>
             </div>
             <div class="cot-table-row">
               <div><span class="cot-row-name">SPAR-9B &middot; LIBERO-Plus</span><span class="cot-row-sub">7-perturbation OOD (1,400 eps)</span></div>
-              <div class="cot-row-vals"><span class="cot-pair">89.71% &rarr; 89.21%</span><span class="cot-delta">Within 0.50 pp</span></div>
+              <div class="cot-row-vals"><span class="cot-pair">89.71% &rarr; 89.64%</span><span class="cot-delta">Within 0.07 pp</span></div>
             </div>
             <div class="cot-table-row">
               <div><span class="cot-row-name">PEAR-27B &middot; Unadapted RL-Only</span><span class="cot-row-sub">xhigh CoT &rarr; low CoT</span></div>
@@ -2169,7 +2169,7 @@ ${codeStr.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
     { group: 'native', kind: 'native', name: 'Qwen3.8-27B-PEAR', sub: 'Qwen3.8-27B · RL-Only (No CPT, No SFT)', text: 79.78, vision: 90.49, embodied: 55.03, pointing: 75.22, avg: 69.82, delta: 0.03 },
     { group: 'native', kind: 'base', name: 'Qwen3.5-9B Base', sub: 'Qwen3.5-9B · Untrained Base VLM', text: 74.62, vision: 87.96, embodied: 56.22, pointing: 70.98, avg: 68.16, delta: 0.00 },
     { group: 'native', kind: 'ours', name: 'SPAR-9B Co-SFT (Ours)', sub: 'Qwen3.5-9B · ~45B Joint CPT + VLM Co-SFT', text: 78.97, vision: 88.93, embodied: 61.86, pointing: 77.90, avg: 73.09, delta: 4.93 },
-    { group: 'native', kind: 'ours', name: 'SPAR-9B RL Fast (Ours)', sub: 'Qwen3.5-9B · Full Pipeline + RL (0-CoT)', text: 78.94, vision: 88.30, embodied: 61.84, pointing: 77.42, avg: 72.84, delta: 4.68 },
+    { group: 'native', kind: 'ours', name: 'SPAR-9B RL Fast (Ours)', sub: 'Qwen3.5-9B · Full Pipeline + RL (0-CoT)', text: 78.95, vision: 88.73, embodied: 61.74, pointing: 77.94, avg: 73.00, delta: 4.84 },
     { group: 'native', kind: 'ours-top', name: 'SPAR-9B RL Think (Ours)', sub: 'Qwen3.5-9B · Full Pipeline + Multi-Turn RL', text: 78.98, vision: 88.67, embodied: 62.06, pointing: 78.38, avg: 73.25, delta: 5.09 }
   ];
 
@@ -2183,24 +2183,24 @@ ${codeStr.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
 
   const VLM_16BMK_ROWS = [
     // General Text (2)
-    { group: 'text', grpTag: 'TEXT', name: 'MMLU',         samples: 14042, base: 70.23, act: 74.59, sft8: 77.30, cosft: 77.77, fast: 77.77, think: 77.77, delta:  7.54 },
-    { group: 'text', grpTag: 'TEXT', name: 'CMMLU',        samples: 11582, base: 79.01, act: 80.30, sft8: 80.16, cosft: 80.17, fast: 80.12, think: 80.18, delta:  1.17 },
+    { group: 'text', grpTag: 'TEXT', name: 'MMLU',         samples: 14042, base: 70.23, act: 74.59, sft8: 77.30, cosft: 77.77, fast: 77.72, think: 77.77, delta:  7.54 },
+    { group: 'text', grpTag: 'TEXT', name: 'CMMLU',        samples: 11582, base: 79.01, act: 80.30, sft8: 80.16, cosft: 80.17, fast: 80.17, think: 80.18, delta:  1.17 },
     // Visual Perception (3)
-    { group: 'vision', grpTag: 'VIS', name: 'CV-Bench',     samples:  2638, base: 87.19, act: 73.62, sft8: 86.35, cosft: 88.25, fast: 88.13, think: 88.21, delta:  1.02 },
-    { group: 'vision', grpTag: 'VIS', name: 'CountBenchQA', samples:   491, base: 88.39, act: 71.69, sft8: 89.00, cosft: 90.22, fast: 88.39, think: 89.41, delta:  1.02 },
-    { group: 'vision', grpTag: 'VIS', name: 'RefCOCOg',     samples:  9602, base: 88.29, act: 80.52, sft8: 86.59, cosft: 88.33, fast: 88.38, think: 88.38, delta:  0.09 },
+    { group: 'vision', grpTag: 'VIS', name: 'CV-Bench',     samples:  2638, base: 87.19, act: 73.62, sft8: 86.35, cosft: 88.25, fast: 88.10, think: 88.21, delta:  1.02 },
+    { group: 'vision', grpTag: 'VIS', name: 'CountBenchQA', samples:   491, base: 88.39, act: 71.69, sft8: 89.00, cosft: 90.22, fast: 89.61, think: 89.41, delta:  1.02 },
+    { group: 'vision', grpTag: 'VIS', name: 'RefCOCOg',     samples:  9602, base: 88.29, act: 80.52, sft8: 86.59, cosft: 88.33, fast: 88.47, think: 88.38, delta:  0.09 },
     // Embodied Spatial & Physics (7)
-    { group: 'embodied', grpTag: 'EMB', name: 'EmbSpatial',  samples:  3640, base: 77.58, act: 69.56, sft8: 76.24, cosft: 80.30, fast: 80.19, think: 80.36, delta:  2.78 },
+    { group: 'embodied', grpTag: 'EMB', name: 'EmbSpatial',  samples:  3640, base: 77.58, act: 69.56, sft8: 76.24, cosft: 80.30, fast: 80.16, think: 80.36, delta:  2.78 },
     { group: 'embodied', grpTag: 'EMB', name: 'RoboSpatial', samples:   350, base: 66.03, act: 57.43, sft8: 65.14, cosft: 64.86, fast: 64.57, think: 64.86, delta: -1.17 },
-    { group: 'embodied', grpTag: 'EMB', name: 'Cosmos',      samples:   510, base: 63.92, act: 53.73, sft8: 70.20, cosft: 73.53, fast: 73.73, think: 73.53, delta:  9.61 },
-    { group: 'embodied', grpTag: 'EMB', name: 'PhysBench',   samples: 10002, base: 55.09, act: 52.33, sft8: 57.36, cosft: 58.19, fast: 58.41, think: 58.41, delta:  3.32 },
-    { group: 'embodied', grpTag: 'EMB', name: 'RoboVQA',     samples:  1921, base: 46.59, act: 41.57, sft8: 56.79, cosft: 58.43, fast: 58.56, think: 58.36, delta: 11.77 },
+    { group: 'embodied', grpTag: 'EMB', name: 'Cosmos',      samples:   510, base: 63.92, act: 53.73, sft8: 70.20, cosft: 73.53, fast: 72.94, think: 73.53, delta:  9.61 },
+    { group: 'embodied', grpTag: 'EMB', name: 'PhysBench',   samples: 10002, base: 55.09, act: 52.33, sft8: 57.36, cosft: 58.19, fast: 58.26, think: 58.41, delta:  3.32 },
+    { group: 'embodied', grpTag: 'EMB', name: 'RoboVQA',     samples:  1921, base: 46.59, act: 41.57, sft8: 56.79, cosft: 58.43, fast: 58.52, think: 58.36, delta: 11.77 },
     { group: 'embodied', grpTag: 'EMB', name: 'ERQA',        samples:   400, base: 46.00, act: 42.25, sft8: 51.50, cosft: 50.50, fast: 50.75, think: 52.00, delta:  6.00 },
-    { group: 'embodied', grpTag: 'EMB', name: 'EgoPlan2',    samples:  1321, base: 38.30, act: 29.83, sft8: 46.63, cosft: 47.24, fast: 46.71, think: 46.93, delta:  8.63 },
+    { group: 'embodied', grpTag: 'EMB', name: 'EgoPlan2',    samples:  1321, base: 38.30, act: 29.83, sft8: 46.63, cosft: 47.24, fast: 47.01, think: 46.93, delta:  8.63 },
     // 2D Pointing & Affordance (4)
-    { group: 'pointing', grpTag: '2D PT', name: 'RoboRefIt',   samples: 2000, base: 86.42, act: 21.55, actDrop: '−64.9', sft8: 85.80, cosft: 87.70, fast: 88.20, think: 88.15, delta:  1.73 },
-    { group: 'pointing', grpTag: '2D PT', name: 'RoboAfford',  samples:  338, base: 72.52, act: 39.79, actDrop: '−32.7', sft8: 80.77, cosft: 81.89, fast: 82.47, think: 82.88, delta: 10.36 },
-    { group: 'pointing', grpTag: '2D PT', name: 'Where2Place', samples:  100, base: 66.00, act: 32.00, actDrop: '−34.0', sft8: 76.00, cosft: 80.00, fast: 77.00, think: 82.00, delta: 16.00 },
+    { group: 'pointing', grpTag: '2D PT', name: 'RoboRefIt',   samples: 2000, base: 86.42, act: 21.55, actDrop: '−64.9', sft8: 85.80, cosft: 87.70, fast: 88.00, think: 88.15, delta:  1.73 },
+    { group: 'pointing', grpTag: '2D PT', name: 'RoboAfford',  samples:  338, base: 72.52, act: 39.79, actDrop: '−32.7', sft8: 80.77, cosft: 81.89, fast: 81.77, think: 82.88, delta: 10.36 },
+    { group: 'pointing', grpTag: '2D PT', name: 'Where2Place', samples:  100, base: 66.00, act: 32.00, actDrop: '−34.0', sft8: 76.00, cosft: 80.00, fast: 80.00, think: 82.00, delta: 16.00 },
     { group: 'pointing', grpTag: '2D PT', name: 'RefSpatial',  samples:  277, base: 59.00, act: 13.00, actDrop: '−46.0', sft8: 59.00, cosft: 62.00, fast: 62.00, think: 60.50, delta:  1.50 }
   ];
 
@@ -2411,7 +2411,7 @@ ${codeStr.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
       const sumBase  = activeGroup === 'all' ? 68.16 : avgOf(r => r.base);
       const sumAct   = activeGroup === 'all' ? 52.11 : avgOf(r => r.act);
       const sumCosft = activeGroup === 'all' ? 73.09 : avgOf(r => r.cosft);
-      const sumFast  = activeGroup === 'all' ? 72.84 : avgOf(r => r.fast);
+      const sumFast  = activeGroup === 'all' ? 73.00 : avgOf(r => r.fast);
       const sumThink = activeGroup === 'all' ? 73.25 : avgOf(r => r.think);
       const sumDelta = activeGroup === 'all' ?  5.09 : (sumThink - sumBase);
       const actDiff  = sumAct - sumBase;
@@ -2533,7 +2533,7 @@ ${codeStr.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
         </div>
 
         <div class="vlm-plate-foot">
-          &Delta; vs. Base reports percentage-point gain of SPAR-9B RL (Think, 73.25%, +5.09 pp) over unmodified Qwen3.5-9B Base (68.16%). SPAR-9B RL Fast (0-CoT) reaches 72.84% (+4.68 pp) and SPAR-9B Co-SFT reaches 73.09% (+4.93 pp), all with 0.0% JSON action leakage across all 59,214 evaluation samples.
+          &Delta; vs. Base reports percentage-point gain of SPAR-9B RL (Think, 73.25%, +5.09 pp) over unmodified Qwen3.5-9B Base (68.16%). SPAR-9B RL Fast (0-CoT) reaches 73.00% (+4.84 pp) and SPAR-9B Co-SFT reaches 73.09% (+4.93 pp), all with 0.0% JSON action leakage across all 59,214 evaluation samples.
         </div>
       `;
 
@@ -2699,7 +2699,7 @@ ${codeStr.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
           },
           {
             k: '03 · WHAT UNLOCKS',
-            v: 'Pushes 0-CoT LIBERO to <strong>99.50%</strong>, OOD Pro to <strong>79.15%</strong>, Full RoboDojo to <strong>12.27% (24/54)</strong>, while holding <strong>73.25% (+5.09 pp)</strong> VLM.'
+            v: 'Pushes 0-CoT LIBERO to <strong>99.55%</strong>, OOD Pro to <strong>80.25%</strong>, Full RoboDojo to <strong>12.27% (24/54)</strong>, while holding <strong>73.25% (+5.09 pp)</strong> VLM.'
           }
         ]
       }
@@ -2938,12 +2938,12 @@ ${codeStr.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
         <text x="506" y="124" font-family="JetBrains Mono, monospace" font-size="7.6" font-weight="500" fill="${pal.muted}">OUTPUT · FLAGSHIP SPAR-9B</text>
 
         <text x="506" y="144" font-family="JetBrains Mono, monospace" font-size="7.3" fill="${pal.ink}">LIBERO-2000 (0-CoT Fast)</text>
-        <text x="698" y="144" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7.6" font-weight="600" fill="${pal.ink}">99.50%</text>
+        <text x="698" y="144" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7.6" font-weight="600" fill="${pal.ink}">99.55%</text>
         <rect x="506" y="149" width="192" height="6" rx="1" fill="${pal.track}"/>
         <rect class="lc-grow" x="506" y="149" width="191" height="6" rx="1" fill="${pal.ink}"/>
 
         <text x="506" y="172" font-family="JetBrains Mono, monospace" font-size="7.3" fill="${pal.ink}">OOD LIBERO-Pro</text>
-        <text x="698" y="172" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7.3" font-weight="600" fill="${GOLD}">79.15% (+25.9 vs π0.5)</text>
+        <text x="698" y="172" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7.3" font-weight="600" fill="${GOLD}">80.25% (+27.0 vs π0.5)</text>
         <rect x="506" y="177" width="192" height="6" rx="1" fill="${pal.track}"/>
         <rect class="lc-grow" x="506" y="177" width="152" height="6" rx="1" fill="${GOLD}"/>
 

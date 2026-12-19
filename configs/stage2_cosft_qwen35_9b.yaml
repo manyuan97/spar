@@ -42,7 +42,9 @@ curation:
 
 optimizer:
   type: adamw
-  lr: 1.0e-5
-  lr_vit_scale: 0.25
+  lr: 1.4e-5
+  lr_vit_scale: 1.0  # flagship Co-SFT used unscaled ViT LR (set 0.25-0.50 to throttle ViT)
+  weight_decay: 0.0
+  global_batch_size: 192  # 128-GPU multi-node flagship (use 32 on single 8-GPU node)
   scheduler: cosine
   warmup_ratio: 0.05

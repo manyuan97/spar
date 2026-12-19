@@ -54,8 +54,9 @@ SPAR trains with:
 
 SPAR evaluates with:
 
-- Single-arm: [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO), [LIBERO-Plus](https://github.com/sylvestf/LIBERO-plus), [LIBERO-Pro](https://github.com/Zxy-MLlab/LIBERO-PRO) ([`examples/eval`](examples/eval))
-- Dual-arm: [RoboDojo](https://arxiv.org/abs/2607.04434) (54 tasks on unseen layouts, RoboDojo-2)
+- Single-arm: [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO) (2,000 eps), [LIBERO-Plus](https://github.com/sylvestf/LIBERO-plus) (1,400 stratified eps), [LIBERO-Pro](https://github.com/Zxy-MLlab/LIBERO-PRO) (1,510 4-OOD eps), [CALVIN](https://github.com/mees/calvin) (`D→D`, 100 chains) ([`examples/eval`](examples/eval))
+- Dual-arm: [RoboDojo](https://arxiv.org/abs/2607.04434) (54 tasks / Strat-432 unseen layouts, RoboDojo-2 328 eps), [RoboTwin 2.0](https://github.com/RoboTwin-Platform/RoboTwin) (10-task `demo_clean` 100 eps)
+- Multimodal retention: 16-benchmark VLM & 2D pointing audit (59,214 samples, `examples/eval/eval_vlm16.sh`)
 
 SPAR deploys with:
 
@@ -128,16 +129,22 @@ python examples/serving/bench_5090d.py --mode endpoint --base-url http://127.0.0
 
 ### Evaluation
 
-Closed-loop evaluation clients against any OpenAI-compatible vLLM policy endpoint for single-arm LIBERO / LIBERO-Plus / LIBERO-Pro (4-OOD) and 14-DoF dual-arm RoboDojo. External simulator environments follow their official upstream installation guides; see [`examples/eval/README.md`](examples/eval/README.md).
+Closed-loop evaluation clients against any OpenAI-compatible vLLM policy endpoint (with paper-aligned defaults: `T=0.2, top_p=0.95, MAX_TURNS=0` for LIBERO suites; `T=0.5, top_p=0.95` for RoboDojo; `EVAL_PROFILE=full_context` recommended on 80 GB+ GPUs for full-history parity) plus the 16-benchmark VLM retention harness. See [`examples/eval/README.md`](examples/eval/README.md) for exact task lists, episode counts, and simulator setup links.
 
 ```bash
-# Single-arm LIBERO / LIBERO-Plus / LIBERO-Pro (MODE=fast or think)
+# Single-arm LIBERO-2000 / LIBERO-Plus (1,400) / LIBERO-Pro (1,510 4-OOD)
 MODEL_ENDPOINT=http://127.0.0.1:8000/v1 SERVED_NAME=spar-9b MODE=fast bash examples/eval/eval_libero.sh
 MODEL_ENDPOINT=http://127.0.0.1:8000/v1 LIBERO_PLUS_REPO=/path/to/LIBERO-plus bash examples/eval/eval_libero_plus.sh
 MODEL_ENDPOINT=http://127.0.0.1:8000/v1 LIBERO_PRO_REPO=/path/to/LIBERO-PRO bash examples/eval/eval_libero_pro.sh
 
-# Dual-arm RoboDojo (Isaac Sim)
-MODEL_ENDPOINT=http://127.0.0.1:8000/v1 RUN_MODE=live ROBODOJO_ROOT=/path/to/RoboDojo bash examples/eval/eval_robodojo.sh
+# Dual-arm RoboDojo (Strat-432 / RoboDojo-2) & RoboTwin 2.0 (10-task demo_clean 100 eps)
+MODEL_ENDPOINT=http://127.0.0.1:8000/v1 ROBODOJO_ROOT=/path/to/RoboDojo bash examples/eval/eval_robodojo.sh
+MODEL_ENDPOINT=http://127.0.0.1:8000/v1 ROBOTWIN_ROOT=/path/to/RoboTwin bash examples/eval/eval_robotwin2.sh
+
+# Sequential CALVIN (task_D_D, 100 chains) & 16-Benchmark VLM Retention Audit (59,214 samples)
+MODEL_ENDPOINT=http://127.0.0.1:8000/v1 CALVIN_REPO=/path/to/calvin CALVIN_DATASET_PATH=/path/to/task_D_D \
+  CALVIN_EVAL_SEQUENCES=/path/to/eval_sequences.json bash examples/eval/eval_calvin.sh
+MODEL_PATH=manyuan97/SPAR-9B-RL-LIBERO-Think bash examples/eval/eval_vlm16.sh
 ```
 
 ## Models & Datasets
@@ -156,10 +163,12 @@ MODEL_ENDPOINT=http://127.0.0.1:8000/v1 RUN_MODE=live ROBODOJO_ROOT=/path/to/Rob
 
 | Environment | Robot | Simulator | Used for |
 | :--- | :--- | :--- | :--- |
-| [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO) | Franka | MuJoCo | SFT replay, RL, evaluation |
-| [LIBERO-Plus](https://github.com/sylvestf/LIBERO-plus) | Franka | MuJoCo | OOD evaluation |
-| [LIBERO-Pro](https://github.com/Zxy-MLlab/LIBERO-PRO) | Franka | MuJoCo | 4-OOD evaluation |
-| [RoboDojo](https://arxiv.org/abs/2607.04434) | Dual-arm ARX | Isaac Sim | Co-SFT, FDPO RL, evaluation |
+| [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO) | Franka | MuJoCo | SFT replay, RL, evaluation (2,000 eps) |
+| [LIBERO-Plus](https://github.com/sylvestf/LIBERO-plus) | Franka | MuJoCo | OOD evaluation (1,400 stratified eps) |
+| [LIBERO-Pro](https://github.com/Zxy-MLlab/LIBERO-PRO) | Franka | MuJoCo | 4-OOD evaluation (1,510 perturbed eps) |
+| [RoboDojo](https://arxiv.org/abs/2607.04434) | Dual-arm ARX | Isaac Sim | Co-SFT, FDPO/DAPO RL, evaluation (Strat-432 / Full-2.1K / RoboDojo-2) |
+| [RoboTwin 2.0](https://github.com/RoboTwin-Platform/RoboTwin) | Dual-arm AgileX | SAPIEN | Co-SFT, zero-shot evaluation (10-task `demo_clean` 100 eps) |
+| [CALVIN](https://github.com/mees/calvin) | Franka | PyBullet | Co-SFT, sequential evaluation (`D→D`, 100 chains) |
 | [RoboDesk](https://huggingface.co/datasets/MeituanRobotics/RoboDesk) | Multi-embodiment | Real-world | CPT data engine |
 
 ## Supported Deployment

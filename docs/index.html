@@ -120,14 +120,14 @@
         <div class="metric-band-label">HEADLINE EVALUATION &middot; SPAR-9B</div>
         <div class="metric-row">
           <div class="metric-item">
-            <div class="metric-val">99.50%</div>
+            <div class="metric-val">99.55%</div>
             <div class="metric-label">LIBERO-2000 0-CoT</div>
-            <div class="metric-sub">100% Object &middot; 98.6% Long</div>
+            <div class="metric-sub">100% Spatial &amp; Object &middot; 98.4% Long</div>
           </div>
           <div class="metric-item">
-            <div class="metric-val">79.15%</div>
+            <div class="metric-val">80.25%</div>
             <div class="metric-label">OOD LIBERO-Pro</div>
-            <div class="metric-sub">+25.9 pp vs &pi;<sub>0.5</sub> &middot; 89.71% Plus</div>
+            <div class="metric-sub">+27.0 pp vs &pi;<sub>0.5</sub> &middot; 89.71% Plus</div>
           </div>
           <div class="metric-item">
             <div class="metric-val">12.27%</div>
@@ -357,7 +357,7 @@
             <strong>SPAR</strong> trains an unmodified <strong>Qwen3.5-9B</strong> VLM end-to-end as a native robot-use foundation model &mdash; zero action heads, zero vocabulary surgery, and zero multimodal forgetting. Through three progressive stages &mdash; embodied continual pre-training (<strong>CPT</strong>, ~500K real trajectories), full-episode <strong>Co-SFT</strong> (278K context across 7 suites), and online multi-turn <strong>FDPO RL</strong> &mdash; SPAR internalizes slow chain-of-thought deliberation into reflexive real-time control.
           </p>
           <p class="prose">
-            In <strong>0-CoT Fast</strong> mode, SPAR-9B reaches <strong>99.50%</strong> on LIBERO-2000 (<strong>+18.9 pp</strong> over proprietary <strong>GPT-6 Astra Max</strong>, <strong>+25.1 pp</strong> over <strong>PEAR-27B</strong>), leads <strong>&pi;<sub>0.5</sub></strong> by <strong>+25.9 pp</strong> on OOD LIBERO-Pro (<strong>79.15%</strong>), achieves <strong>2.95&times;</strong> PEAR-27B on Full RoboDojo (<strong>12.27%</strong>, <strong>24/54</strong> tasks), and lifts 16-benchmark VLM accuracy by <strong>+5.09 pp</strong>. On a single <strong>RTX 5090D</strong> (<strong>7.8 GiB</strong>), it runs closed-loop control at <strong>92.0 ms (&gt;10 Hz)</strong> on LIBERO and <strong>268 ms P50</strong> on physical 3-cam Piper robots.
+            In <strong>0-CoT Fast</strong> mode, SPAR-9B reaches <strong>99.55%</strong> on LIBERO-2000 (<strong>+19.0 pp</strong> over proprietary <strong>GPT-6 Astra Max</strong>, <strong>+25.2 pp</strong> over <strong>PEAR-27B</strong>), leads <strong>&pi;<sub>0.5</sub></strong> by <strong>+27.0 pp</strong> on OOD LIBERO-Pro (<strong>80.25%</strong>), achieves <strong>2.95&times;</strong> PEAR-27B on Full RoboDojo (<strong>12.27%</strong>, <strong>24/54</strong> tasks), and lifts 16-benchmark VLM accuracy by <strong>+5.09 pp</strong>. On a single <strong>RTX 5090D</strong> (<strong>7.8 GiB</strong>), it runs closed-loop control at <strong>92.0 ms (&gt;10 Hz)</strong> on LIBERO and <strong>268 ms P50</strong> on physical 3-cam Piper robots.
           </p>
         </section>
 
@@ -497,9 +497,9 @@
               </div>
 
               <ul class="p-rows">
-                <li><span>LIBERO 0-CoT</span><span class="p-val is-accent">99.50%</span></li>
+                <li><span>LIBERO 0-CoT</span><span class="p-val is-accent">99.55%</span></li>
                 <li><span>16-Bmk VLM</span><span class="p-val is-accent">73.25% (+5.09)</span></li>
-                <li><span>OOD Pro</span><span class="p-val is-accent">79.15% (+25.9 vs &pi;<sub>0.5</sub>)</span></li>
+                <li><span>OOD Pro</span><span class="p-val is-accent">80.25% (+27.0 vs &pi;<sub>0.5</sub>)</span></li>
                 <li><span>LIBERO 2-cam</span><span class="p-val is-accent">92.0 ms (&gt;10 Hz)</span></li>
               </ul>
             </div>

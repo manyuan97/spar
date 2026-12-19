@@ -11,6 +11,7 @@ class Fp32Modules:
 
     # the server's rollout.fp32_modules for its worker processes, which inherit its environment
     ENV = "PEAR_ROLLOUT_FP32_MODULES"
+    ALT_ENV = "SPAR_FP32_MODULES"
 
     def __init__(self, names: list[str]) -> None:
         self.names = names
@@ -24,7 +25,8 @@ class Fp32Modules:
     @classmethod
     def from_env(cls) -> "Fp32Modules | None":
         """The names the server exported, None when it keeps every weight in the model dtype."""
-        names = [name for name in os.environ.get(cls.ENV, "").split(",") if name]
+        raw = os.environ.get(cls.ENV, "") or os.environ.get(cls.ALT_ENV, "")
+        names = [name.strip() for name in raw.split(",") if name.strip()]
         return cls(names) if names else None
 
     def install(self) -> None:
@@ -35,12 +37,15 @@ class Fp32Modules:
         # the loader then fills them with the checkpoint's own values, and vLLM measures the memory for its KV cache
         # with them
         vllm_initialize_model = base_loader.initialize_model
+        if getattr(vllm_initialize_model, "_spar_fp32_patterns", None) == tuple(self.names):
+            return
 
         def initialize_model(*args, **kwargs) -> torch.nn.Module:
             model = vllm_initialize_model(*args, **kwargs)
             self.to_fp32(model)
             return model
 
+        initialize_model._spar_fp32_patterns = tuple(self.names)  # type: ignore[attr-defined]
         base_loader.initialize_model = initialize_model
 
     def to_fp32(self, model: torch.nn.Module) -> None:
@@ -61,3 +66,15 @@ class Fp32Modules:
     def matches(self, name: str) -> bool:
         """Whether a weight's or a module's name contains one of the names."""
         return any(pattern in name for pattern in self.names)
+
+
+class Fp32ModulesWorkerExtension:
+    """Standalone vLLM worker extension (zero ``verl`` dependency) that keeps matched
+    module parameters/buffers (e.g. Qwen3.5 Gated DeltaNet ``A_log``) in FP32 during serving."""
+
+    def __new__(cls, *args, **kwargs):
+        instance = super().__new__(cls)
+        fp32_modules = Fp32Modules.from_env()
+        if fp32_modules is not None:
+            fp32_modules.install()
+        return instance

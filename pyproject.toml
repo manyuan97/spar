@@ -19,6 +19,7 @@ authors = [
 keywords = ["robotics", "robot-use-agent", "vlm", "embodied-ai", "reinforcement-learning", "fdpo"]
 dependencies = [
     "numpy>=1.24.0",
+    "pillow>=10.0.0",
     "pyyaml>=6.0",
 ]
 

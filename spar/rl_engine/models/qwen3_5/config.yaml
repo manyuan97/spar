@@ -1,6 +1,6 @@
 # @package _global_
-# What a run of a Qwen3.5 model sets on top of pear/configs/base.yaml, whatever its experiment and its
-# hardware. A model's file of examples/models composes it with the override +qwen3_5=config.
+# What a run of a Qwen3.5 model sets on top of spar/rl_engine/configs/base.yaml, whatever its experiment and its
+# hardware. Recipes compose it with the override +qwen3_5=config.
 data:
   image_patch_size: 16  # the vision tower's patch, in pixels
   # the pixels both vision towers take, rounded to bf16 once: the trainer stores them so, in half the bytes in

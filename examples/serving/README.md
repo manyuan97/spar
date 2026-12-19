@@ -32,9 +32,14 @@ PRECISION=megakernel_9b SPEC_METHOD=suffix SPEC_TOKENS=7 \
   SERVED_NAME=spar-9b GPUS="0" BASE_PORT=8000 \
   bash examples/serving/serve_5090d.sh
 
-# Drop-in online FP8 (no weight export required)
+# Drop-in online FP8 on 24/32 GB RTX 5090D (no weight export required; FP32 A_log protected)
 PRECISION=fp8 SPEC_TOKENS=24 \
   MODEL_DIR=/path/to/spar_9b_bf16 SERVED_NAME=spar-9b GPUS="0" BASE_PORT=8000 \
+  bash examples/serving/serve_5090d.sh
+
+# Full-context BF16 server on 80 GB+ datacenter GPU (exact paper eval parity: 260K context, 1016 images)
+EVAL_PROFILE=full_context \
+  MODEL_DIR=manyuan97/SPAR-9B-RL-LIBERO-Fast SERVED_NAME=spar-9b GPUS="0" BASE_PORT=8000 \
   bash examples/serving/serve_5090d.sh
 ```
 
@@ -42,11 +47,15 @@ PRECISION=fp8 SPEC_TOKENS=24 \
 | --- | --- | --- |
 | `MODEL_DIR` | Required | Path to HF or quantized checkpoint |
 | `SERVED_NAME` | `spar-9b` | OpenAI served model name |
-| `PRECISION` | `fp8` | `bf16`, `fp8`, `nvfp4`, `mixed_nvfp4_fp8`, `megakernel_9b`, `megakernel_27b` |
+| `EVAL_PROFILE` | `5090d` | `5090d` (`MAX_MODEL_LEN=24576`, `LIMIT_MM=96`, `PRECISION=fp8`) or `full_context` (`MAX_MODEL_LEN=260096`, `LIMIT_MM=1016`, `PRECISION=bf16`, `SPEC_TOKENS=0`) |
+| `PRECISION` | `fp8` (`bf16` in `full_context`) | `bf16`, `fp8`, `nvfp4`, `mixed_nvfp4_fp8`, `megakernel_9b`, `megakernel_27b` |
+| `ENFORCE_ALOG_FP32` | `1` | Keeps Qwen3.5 Gated DeltaNet `A_log` in FP32 via standalone `Fp32ModulesWorkerExtension` (no `verl` required) + `PEAR_ROLLOUT_FP32_MODULES=A_log` (recommended alongside `vllm>=0.34.0`) |
 | `SPEC_METHOD` / `SPEC_TOKENS` | `suffix` / `24` | Speculative method (`suffix`, `qwen3_5_mtp`) and draft length (`0` disables) |
 | `GPUS` / `TP` | `0` / `1` | Space-separated GPU groups and tensor parallel size |
 | `BASE_PORT` / `HOST` | `8000` / `127.0.0.1` | Starting HTTP port and bind address |
 | `VLLM_BIN` | `vllm` | Path to `vllm` executable |
+
+> **Critical Qwen3.5 Hybrid GDN Note (`vllm>=0.34.0` & `A_log` FP32):** Qwen3.5 stores all 24 `linear_attn.A_log` decay tensors in `float32`. Casting `A_log` to `bfloat16` corrupts Gated DeltaNet recurrent decay on long-horizon rollouts. Use `vllm>=0.34.0` (which natively allocates `A_log` in `float32` and supports OpenAI `uuid` image caching) and keep `ENFORCE_ALOG_FP32=1`. On 24/32 GB RTX 5090D (`MAX_MODEL_LEN=24576`), pass `--compact-window 6 --compact-stride 8` to evaluators for episodes exceeding ~38 turns; on 80 GB+ GPUs, use `EVAL_PROFILE=full_context` for full uncompacted history matching all paper tables.
 
 ## Latency & Long-Horizon Benchmarks
 

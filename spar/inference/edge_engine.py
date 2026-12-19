@@ -13,6 +13,7 @@ import json
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
 from typing import Any, Sequence
 
@@ -272,7 +273,13 @@ class OpenAIVLLMActionClient:
             headers=headers,
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
+        host = (urllib.parse.urlparse(self.endpoint).hostname or "").lower()
+        opener = (
+            urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            if host in ("127.0.0.1", "localhost", "::1")
+            else urllib.request.build_opener()
+        )
+        with opener.open(req, timeout=self.timeout_s) as resp:
             body = json.loads(resp.read().decode("utf-8"))
 
         msg = body["choices"][0]["message"]

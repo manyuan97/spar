@@ -46,8 +46,8 @@ curriculum:
       - calibrated_2d_3d_pose_grounding
   stage2_aligned_annealing:
     joint_tokens_b: 17.0
-    robot_ratio: 0.35
-    vlm_ratio: 0.65
+    robot_ratio: 0.40
+    vlm_ratio: 0.60
     embodiments:
       - yam_bimanual
       - agilex_cobot_magic
@@ -56,9 +56,10 @@ curriculum:
 
 optimizer:
   type: adamw
-  lr_llm: 2.0e-5
+  lr_llm: 1.5e-5
   lr_vit_scale: 0.25  # eta_ViT = 0.25 * eta_LLM prevents visual drift
   weight_decay: 0.01
   warmup_ratio: 0.03
-  scheduler: cosine
-  global_batch_tokens: 20971520  # ~21M tokens / optimizer step
+  scheduler: wsd
+  wsd_decay_ratio: 0.15
+  global_batch_tokens: 20971520  # 1,280 x 16K (~21M tokens / optimizer step)

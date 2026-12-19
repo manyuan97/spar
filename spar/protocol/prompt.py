@@ -33,22 +33,60 @@ class RobotPartSpec:
     description: str
 
 
+_DEFAULT_SYSTEM_PROMPT_TEMPLATE = """\
+You are controlling a robot. Each turn you see the robot's current state and its camera images, and you respond with the next action.
+
+## OBSERVATION
+
+The robot is made of named parts, and each part has named quantities you can set. Every turn, you receive:
+- The measured value of every part's quantities, as JSON.
+- The current camera images.
+
+## ACTION
+
+Respond with a change for every part and every quantity, in the same JSON structure. A value is added to the part's current value, so 0 means no change.
+
+The robot's controller tries to reach the target pose smoothly, and stops when it gets there, gets stuck, or times out. You only choose the next target, not how the controller gets there.
+
+## EXECUTION
+
+After your action executes, you receive the new measured state and new camera images. Continue until the task is complete.
+
+## RESPONSE FORMAT
+
+End your response with one json block containing the next action.
+
+## ENVIRONMENT
+
+{environment}
+
+## TASK
+
+{instruction}"""
+
+DEFAULT_TURN_REMINDER = (
+    "The current camera frames follow. End your response with one json block containing the next action."
+)
+
+
 def build_system_prompt(
     task_instruction: str,
     parts: Sequence[RobotPartSpec],
     cameras: Mapping[str, str],
+    environment_prompt: str | None = None,
 ) -> str:
-    """Build the canonical SPAR system prompt (Appendix B)."""
-    part_str = ", ".join(f"{p.name} ({p.description})" if p.description else p.name for p in parts)
-    cam_str = "; ".join(f"[{k}] {v}" for k, v in cameras.items())
-    return (
-        "You are controlling a robot in an interactive environment. "
-        "At each step you observe the robot's current measured physical quantities and camera images, "
-        "and output the next relative setpoint changes as a single ```json ... ``` block.\n"
-        "ENVIRONMENT:\n"
-        f"- Robot parts: {part_str}.\n"
-        f"- Cameras: {cam_str}.\n"
-        f"- Task: {task_instruction}"
+    """Build the canonical SPAR system prompt aligned with trained checkpoints and ``edge_engine.py``."""
+    if environment_prompt is not None and environment_prompt.strip():
+        env_text = environment_prompt.strip()
+    else:
+        part_lines = "\n".join(
+            f"- {p.name}: {p.description}" if p.description else f"- {p.name}" for p in parts
+        )
+        cam_lines = "\n".join(f"- {k}: {v}" for k, v in cameras.items())
+        env_text = "\n".join(x for x in (part_lines, cam_lines) if x)
+    return _DEFAULT_SYSTEM_PROMPT_TEMPLATE.format(
+        environment=env_text,
+        instruction=task_instruction.strip(),
     )
 
 
@@ -70,11 +108,16 @@ def _round_state_dict(state: Mapping[str, Mapping[str, float]]) -> dict[str, dic
 def build_user_turn_text(
     measured_state: Mapping[str, Mapping[str, float]],
     camera_names: Sequence[str],
+    *,
+    include_camera_tags: bool = True,
 ) -> str:
-    """Format a user observation turn pairing rounded JSON EEF state and camera placeholders."""
+    """Format a user observation turn matching trained checkpoints (bare JSON state + reminder)."""
     state_json = json.dumps(_round_state_dict(measured_state), separators=(", ", ": "))
-    cam_tags = " ".join(f"<image:{name}>" for name in camera_names)
-    return f"Measured state: {state_json}\nImages: {cam_tags}"
+    base = f"{state_json}\n\n{DEFAULT_TURN_REMINDER}"
+    if include_camera_tags and camera_names:
+        cam_tags = "".join(f"[{name}]" for name in camera_names)
+        return f"{base}{cam_tags}"
+    return base
 
 
 def build_assistant_turn_text(

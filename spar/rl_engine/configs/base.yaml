@@ -1,6 +1,6 @@
-# What every PEAR run sets on top of verl's PPO trainer config (ppo_trainer of verl.trainer.config). An entry point's
-# config composes it: training.yaml for `python -m spar.rl_engine.trainer.main`, pear/configs/embodied.yaml for
-# `python -m pear.eval.embodied`. The recipes in examples/ set a run's own values as overrides.
+# What every SPAR RL run sets on top of verl's PPO trainer config (ppo_trainer of verl.trainer.config). An entry point's
+# config composes it: training.yaml for `python -m spar.rl.main` / `python -m spar.rl_engine.trainer.main`.
+# The recipes in examples/train/ set a run's own values as overrides.
 defaults:
   - ppo_trainer
   - _self_

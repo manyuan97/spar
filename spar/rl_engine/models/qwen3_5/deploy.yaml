@@ -1,6 +1,6 @@
 # @package _global_
-# What a deploy of a Qwen3.5 model sets on top of pear/configs/server.yaml, whatever its checkpoint and its GPU. A
-# deploy recipe of examples/models composes it with the override +qwen3_5=deploy.
+# What a deploy of a Qwen3.5 model sets on top of the serving engine config, whatever its checkpoint and its GPU.
+# Deploy recipes compose it with the override +qwen3_5=deploy.
 speculative:  # a DFlash draft's block: the target's token and the draft's proposals
   method: dflash
   num_speculative_tokens: 7

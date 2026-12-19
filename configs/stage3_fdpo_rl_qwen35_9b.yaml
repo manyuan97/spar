@@ -37,7 +37,18 @@ scah:
 policy_optimization:
   clip_eps_low: 0.20
   clip_eps_high: 0.28          # asymmetric DAPO-style clipping
-  kl_coef: 0.01                # anchors policy & preserves 16-benchmark VLM capability
+  use_kl_loss: false           # final flagship RL runs trained without KL penalty (set true + kl_coef=0.01 for KL-anchored ablation)
+  kl_coef: 0.01
   lr: 1.0e-6
+  batch_size_libero: 32        # 32 prompts x G=8 = 256 rollouts/step
+  batch_size_robodojo: 16      # 16 prompts x G=8 = 128 rollouts/step
+  max_response_libero_fast: 98304
+  max_response_libero_think: 131072
+  max_response_robodojo: 163840
   updates: 50
-  vlm_replay_ratio: 0.0        # zero VLM replay required when anchored to Co-SFT
+  vlm_replay_ratio: 0.0        # zero VLM replay required when initialized from Co-SFT
+
+released_checkpoint_provenance:
+  SPAR-9B-RL-LIBERO-Fast: "DAPO (step 55, non-think 0-CoT, batch=32, max_response=98304, use_kl_loss=false)"
+  SPAR-9B-RL-LIBERO-Think: "DAPO (step 50, compact kinematic CoT, batch=32, max_response=131072, use_kl_loss=false)"
+  SPAR-9B-RL-RoboDojo: "50/50 weight soup of FDPO (step 95) + DAPO (step 75) on RoboDojo 19-active-task mix (batch=16, max_response=163840, use_kl_loss=false)"

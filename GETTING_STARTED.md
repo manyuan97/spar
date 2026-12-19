@@ -46,7 +46,7 @@ MODEL_PATH=Qwen/Qwen3.5-9B DATA_DIR=./data/cpt_packed \
   bash examples/train/stage1_cpt/run_cpt.sh
 
 # Stage 2: Full-Episode 278K Multi-Source Co-SFT (FSDP2 + Ulysses SP)
-MODEL_PATH=manyuan97/SPAR-9B-CPT DATA_JSONL=./data/cosft_episodes.jsonl \
+MODEL_PATH=manyuan97/SPAR-9B-CPT TRAIN_JSONL=./data/cosft_episodes.jsonl \
   bash examples/train/stage2_cosft/run_cosft.sh
 
 # Stage 3: Multi-Turn FDPO Online RL (FDPOTrainer + SCAH Horizon Registry)
@@ -77,16 +77,24 @@ See [`examples/serving/README.md`](examples/serving/README.md) for 9B/27B checkp
 
 ---
 
-## 5. Closed-Loop Evaluation (`examples/eval`)
+## 5. Closed-Loop & VLM Evaluation (`examples/eval`)
+
+For exact paper accuracy parity on an 80 GB+ GPU, launch the server with `EVAL_PROFILE=full_context` (`MAX_MODEL_LEN=260096`, `LIMIT_MM='{"image": 1016}'`, `vllm>=0.34.0`, FP32 `A_log` protected); on a 24/32 GB RTX 5090D, pass `--compact-window 6 --compact-stride 8` for long-horizon rollouts.
 
 ```bash
-# Single-arm LIBERO-2000 / LIBERO-Plus / LIBERO-Pro (4-OOD)
+# Single-arm LIBERO-2000 / LIBERO-Plus (1,400) / LIBERO-Pro (1,510 4-OOD)
 MODEL_ENDPOINT=http://127.0.0.1:8000/v1 SERVED_NAME=spar-9b MODE=fast bash examples/eval/eval_libero.sh
 MODEL_ENDPOINT=http://127.0.0.1:8000/v1 LIBERO_PLUS_REPO=/path/to/LIBERO-plus bash examples/eval/eval_libero_plus.sh
 MODEL_ENDPOINT=http://127.0.0.1:8000/v1 LIBERO_PRO_REPO=/path/to/LIBERO-PRO bash examples/eval/eval_libero_pro.sh
 
-# Dual-arm RoboDojo (54 tasks on unseen layouts / RoboDojo-2)
-MODEL_ENDPOINT=http://127.0.0.1:8000/v1 RUN_MODE=live ROBODOJO_ROOT=/path/to/RoboDojo bash examples/eval/eval_robodojo.sh
+# Dual-arm RoboDojo (Strat-432 / RoboDojo-2) & RoboTwin 2.0 (10-task demo_clean 100 eps)
+MODEL_ENDPOINT=http://127.0.0.1:8000/v1 ROBODOJO_ROOT=/path/to/RoboDojo bash examples/eval/eval_robodojo.sh
+MODEL_ENDPOINT=http://127.0.0.1:8000/v1 ROBOTWIN_ROOT=/path/to/RoboTwin bash examples/eval/eval_robotwin2.sh
+
+# Sequential CALVIN (task_D_D, 100 chains) & 16-Benchmark VLM Audit (59,214 samples)
+MODEL_ENDPOINT=http://127.0.0.1:8000/v1 CALVIN_REPO=/path/to/calvin CALVIN_DATASET_PATH=/path/to/task_D_D \
+  CALVIN_EVAL_SEQUENCES=/path/to/eval_sequences.json bash examples/eval/eval_calvin.sh
+MODEL_PATH=manyuan97/SPAR-9B-RL-LIBERO-Think bash examples/eval/eval_vlm16.sh
 ```
 
 See [`examples/eval/README.md`](examples/eval/README.md) for official upstream simulator setup links.

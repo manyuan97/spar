@@ -16,15 +16,15 @@ REPO_ROOT=$(cd "$(dirname "$0")/../../.." && pwd -P)
 # ---- user-adjustable ----
 MODEL_PATH=${MODEL_PATH:-manyuan97/SPAR-9B-CPT}
 DATA_DIR=${DATA_DIR:-./data/cosft}
-TRAIN_JSONL=${TRAIN_JSONL:-$DATA_DIR/train.jsonl}
+TRAIN_JSONL=${TRAIN_JSONL:-${DATA_JSONL:-$DATA_DIR/train.jsonl}}
 VAL_JSONL=${VAL_JSONL:-}
 OUTPUT_DIR=${OUTPUT_DIR:-./outputs/stage2_cosft}
 
 EPOCHS=${EPOCHS:-1}
 STEPS=${STEPS:-null}
-BATCH=${BATCH:-32}
-LR=${LR:-1.0e-5}
-VIT_LR_SCALE=${VIT_LR_SCALE:-0.25}
+BATCH=${BATCH:-192}            # flagship 128-GPU global batch (set BATCH=32 for single 8-GPU node)
+LR=${LR:-1.4e-5}               # flagship Co-SFT LR (weight_decay=0.0, warmup=5%)
+VIT_LR_SCALE=${VIT_LR_SCALE:-null}  # null = 1.0 (flagship); set 0.25 to throttle ViT LR
 NGPU=${NGPU:-8}
 NNODES=${NNODES:-1}
 NODE_RANK=${NODE_RANK:-0}

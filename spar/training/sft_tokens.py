@@ -196,13 +196,26 @@ def _render_user_turn_fast(
 
 
 def _masked_turn_indices(record: dict[str, Any]) -> set[int]:
+    """Return 0-based assistant turn indices to mask from loss.
+
+    Supports both the canonical ``record["meta"]["masked_turns"]`` list and per-message
+    ``"loss_mask": 0 / False`` flags emitted by data-engine exporters.
+    """
+    masked: set[int] = set()
     meta = record.get("meta")
-    if not isinstance(meta, dict):
-        return set()
-    raw = meta.get("masked_turns")
-    if not raw:
-        return set()
-    return {int(idx) for idx in raw}
+    if isinstance(meta, dict):
+        raw = meta.get("masked_turns")
+        if raw:
+            masked.update(int(idx) for idx in raw)
+    messages = record.get("messages")
+    if isinstance(messages, list):
+        asst_idx = 0
+        for msg in messages:
+            if isinstance(msg, dict) and msg.get("role") == "assistant":
+                if "loss_mask" in msg and not bool(msg["loss_mask"]):
+                    masked.add(asst_idx)
+                asst_idx += 1
+    return masked
 
 
 def _resolve_template_kwargs(record: dict[str, Any], template_kwargs: dict[str, Any]) -> tuple[dict[str, Any], bool]:
@@ -218,9 +231,14 @@ def _resolve_template_kwargs(record: dict[str, Any], template_kwargs: dict[str, 
 
 def _format_assistant_segment(answer: dict[str, Any], enable_thinking: bool) -> str:
     content = answer["content"].strip()
+    inline_think = ""
+    if content.startswith("<think>") and "</think>" in content:
+        end_idx = content.index("</think>")
+        inline_think = content[len("<think>") : end_idx].strip()
+        content = content[end_idx + len("</think>") :].strip()
     if not enable_thinking:
         return content + TURN_END
-    reasoning = (answer.get("reasoning_content") or "").strip()
+    reasoning = (answer.get("reasoning_content") or inline_think or "").strip()
     return reasoning + THINK_END + content + TURN_END
 
 

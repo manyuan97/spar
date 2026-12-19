@@ -699,6 +699,7 @@ def evaluate_robosuite(args: argparse.Namespace) -> dict[str, Any]:
     try:
         for ep_idx, ep in enumerate(episodes):
             obs = sim.open_episode(ep["task"], ep["seed"], args.instruction)
+            ep_instruction = str(obs.get("instruction", ""))
             ep_tag = f"{ep['task']}_s{ep['seed']}_{ep_idx}"
 
             if args.backend == "http":
@@ -706,7 +707,7 @@ def evaluate_robosuite(args: argparse.Namespace) -> dict[str, Any]:
                     base_url=args.base_url,
                     model_name=args.served_name,
                     environment_prompt=ROBOSUITE_ENV_PROMPT,
-                    instruction=obs["instruction"],
+                    instruction=ep_instruction,
                     schema=RoboSuiteMotionController.SCHEMA,
                     temperature=args.temperature,
                     max_tokens=160 if args.mode == "fast" else 512,
@@ -755,7 +756,7 @@ def evaluate_robosuite(args: argparse.Namespace) -> dict[str, Any]:
 
             rec = {
                 **ep,
-                "instruction": obs.get("instruction", ""),
+                "instruction": ep_instruction,
                 "success": success,
                 "done": done,
                 "end_reason": end_reason,

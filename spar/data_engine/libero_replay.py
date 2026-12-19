@@ -50,7 +50,7 @@ from spar.protocol.prompt import (
 )
 
 CONTROL_HZ = 20.0
-FRAME_SIZE = 256
+FRAME_SIZE = 512
 GRIP_SPAN_CM = 8.0
 LIBERO_SEED = 7
 MAX_STEP_N_BY_SUITE: dict[str, int] = {
@@ -67,9 +67,17 @@ LIBERO_PARTS: tuple[RobotPartSpec, ...] = (
     RobotPartSpec("gripper", "parallel-jaw width in cm (0 closed, 8.0 open)"),
 )
 LIBERO_CAMERAS: dict[str, str] = {
-    "agentview": "fixed third-person camera; robot base at top of image, +x downward, +y leftward",
-    "wrist": "eye-in-hand wrist camera; at yaw 0 with gripper pointing down, +x upward, +y rightward",
+    "agentview": "a fixed camera; the robot's base is at the top of its image, +x points toward the bottom of the image and +y toward its left.",
+    "wrist": "a camera on the gripper; with the gripper pointing straight down at yaw 0, +x points toward the top of its image and +y toward its right.",
 }
+LIBERO_ENV_PROMPT = (
+    "- agentview: a fixed camera; the robot's base is at the top of its image, "
+    "+x points toward the bottom of the image and +y toward its left.\n"
+    "- wrist: a camera on the gripper; with the gripper pointing straight down at yaw 0, "
+    "+x points toward the top of its image and +y toward its right.\n"
+    "- the episode ends by itself as soon as the task is done: while observations keep coming, "
+    "the task is not done yet."
+)
 LIBERO_CAMERA_ORDER: tuple[str, ...] = ("agentview", "wrist")
 LIBERO_OBS_KEY_BY_CAMERA: dict[str, str] = {
     "agentview": "agentview_image",
@@ -658,25 +666,25 @@ def build_dual_mode_jsonl_records(
     if not (len(turn_states) == len(turn_frames) == len(step_records)):
         raise ValueError("turn_states, turn_frames, and step_records must have identical lengths.")
 
-    sys_prompt = build_system_prompt(instruction, LIBERO_PARTS, LIBERO_CAMERAS)
+    sys_prompt = build_system_prompt(instruction, LIBERO_PARTS, LIBERO_CAMERAS, environment_prompt=LIBERO_ENV_PROMPT)
 
     def _build_one(mode: str, use_think: bool) -> dict[str, Any]:
         msgs: list[dict[str, Any]] = [{"role": "system", "content": sys_prompt, "loss_mask": 0}]
         image_paths: list[str] = []
-        masked_turns = 0
+        masked_turn_indices: list[int] = []
 
-        for state, frames, rec in zip(turn_states, turn_frames, step_records):
+        for turn_idx, (state, frames, rec) in enumerate(zip(turn_states, turn_frames, step_records)):
             act = rec["action"]
             is_masked = bool(rec.get("mask_loss", False))
             if is_masked:
-                masked_turns += 1
+                masked_turn_indices.append(turn_idx)
 
             u_content: list[dict[str, Any]] = [
                 {
                     "type": "text",
                     "text": (
-                        f"Measured state: {json.dumps(plain_action(state), separators=(', ', ': '))}\n"
-                        "The current camera frames follow. End your response with one json block."
+                        f"{json.dumps(plain_action(state), separators=(', ', ': '))}\n\n"
+                        "The current camera frames follow. End your response with one json block containing the next action."
                     ),
                 }
             ]
@@ -689,18 +697,23 @@ def build_dual_mode_jsonl_records(
             thought = build_kinematic_short_cot(act) if use_think else None
             ans = build_assistant_turn_text(act, thought=thought)
             parse_action_json(ans)
-            msgs.append(
-                {
-                    "role": "assistant",
-                    "content": ans,
-                    "loss_mask": 0 if is_masked else 1,
-                    "replay_outcome": rec.get("outcome", "reached"),
-                }
-            )
+            asst_msg: dict[str, Any] = {
+                "role": "assistant",
+                "content": ans,
+                "loss_mask": 0 if is_masked else 1,
+                "replay_outcome": rec.get("outcome", "reached"),
+            }
+            if use_think and thought:
+                asst_msg["reasoning_content"] = thought
+            msgs.append(asst_msg)
 
+        out_meta = dict(meta)
+        out_meta["masked_turns"] = masked_turn_indices
+        masked_turns = len(masked_turn_indices)
         return {
             "id": f"{episode_id}#{mode}",
             "mode": mode,
+            "enable_thinking": use_think,
             "source": "libero",
             "instruction": instruction,
             "turn_n": len(step_records),
@@ -708,7 +721,7 @@ def build_dual_mode_jsonl_records(
             "masked_turn_n": masked_turns,
             "image_n": len(image_paths),
             "images": image_paths,
-            "meta": dict(meta),
+            "meta": out_meta,
             "messages": msgs,
         }
 

@@ -47,6 +47,7 @@ SELECTIVE_FP8_TARGETS: dict[str, str] = {
 
 MEGAKERNEL_9B_WORKER_EXT = "spar.edge_5090d.kernels.nvfp4_9b.worker_ext.Megakernel9BWorkerExtension"
 MEGAKERNEL_27B_WORKER_EXT = "spar.edge_5090d.kernels.nvfp4_27b.worker_ext.Megakernel27BWorkerExtension"
+ALOG_FP32_WORKER_EXT = "spar.rl_engine.rollout.vllm_patches.Fp32ModulesWorkerExtension"
 
 
 class Rtx5090DFastActionEngine:
@@ -67,8 +68,21 @@ class Rtx5090DFastActionEngine:
         gpu_memory_utilization: float = 0.88,
         max_model_len: int = 24576,
         tp: int = 1,
+        enforce_alog_fp32: bool = True,
     ) -> None:
+        import warnings
+        import vllm
         from vllm import LLM, SamplingParams
+
+        ver_str = str(getattr(vllm, "__version__", "0.0.0"))
+        ver_parts = [int(x) for x in ver_str.split(".")[:2] if x.isdigit()]
+        if len(ver_parts) >= 2 and tuple(ver_parts) < (0, 34):
+            warnings.warn(
+                f"Detected vllm=={ver_str} (< 0.34.0). Qwen3.5 Gated DeltaNet requires FP32 A_log and UUID "
+                "multimodal caching; upgrade to vllm>=0.34.0 or keep enforce_alog_fp32=True.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
 
         self._SamplingParams = SamplingParams
         self.img_scale = float(img_scale)
@@ -148,6 +162,10 @@ class Rtx5090DFastActionEngine:
             llm_kwargs["quantization"] = "compressed-tensors"
         elif precision != "bf16":
             raise ValueError(f"Unsupported precision={precision!r}")
+
+        if enforce_alog_fp32 and "worker_extension_cls" not in llm_kwargs:
+            os.environ.setdefault("PEAR_ROLLOUT_FP32_MODULES", "A_log")
+            llm_kwargs["worker_extension_cls"] = ALOG_FP32_WORKER_EXT
 
         self.llm = LLM(**llm_kwargs)
         self.reset_episode(system_prompt="", schema=None)
