@@ -177,7 +177,7 @@ SPAR builds on [PEAR](https://github.com/mit-han-lab/pear), [verl](https://githu
 
 ```bibtex
 @article{zhang2026spar,
-  title   = {Scaling Native Robot Control in Foundation Models from Pre-Training to Real-Time Deployment},
+  title   = {Scaling Native Robot Use in Foundation Models from Pre-Training to Real-Time Deployment},
   author  = {Zhang, Manyuan and Zhang, Pingrui and Lin, Jinjia and Wan, Guanglu and Hu, Jie},
   journal = {arXiv preprint arXiv:2612.22941},
   year    = {2026},

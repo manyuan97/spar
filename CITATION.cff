@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you find SPAR useful in your research, please cite the technical report below."
-title: "SPAR: Scaling Native Robot Control in Foundation Models from Pre-Training to Real-Time Deployment"
+title: "SPAR: Scaling Native Robot Use in Foundation Models from Pre-Training to Real-Time Deployment"
 type: software
 authors:
   - family-names: Zhang
