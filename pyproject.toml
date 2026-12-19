@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "spar-robotics"
 version = "0.1.0"
-description = "SPAR: Scaling Native Robot Control in Foundation Models from Pre-Training to Real-Time Deployment"
+description = "SPAR: Scaling Native Robot Use in Foundation Models"
 readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.10"

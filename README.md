@@ -6,7 +6,7 @@
 </p>
 
 <h3 align="center">
-Scaling Native Robot Control in Foundation Models
+Scaling Native Robot Use in Foundation Models
 </h3>
 
 <p align="center">
