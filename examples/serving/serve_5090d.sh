@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Optimized OpenAI-compatible vLLM server launcher for SPAR-9B & Qwen3.8-27B
+# Optimized OpenAI-compatible vLLM server launcher for SPAR-9B & SPAR-27B
 # on RTX 5090D (24/32 GB SM120) and datacenter 80 GB+ GPUs (H100 / H200 / A100).
 #
 # Profiles (`EVAL_PROFILE`):

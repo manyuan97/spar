@@ -1,6 +1,6 @@
 # Training SPAR
 
-Three-stage training pipeline for unmodified Qwen3.5 backbones:
+Three-stage training pipeline for unmodified Qwen3.5 / Qwen3.8 backbones:
 
 1. **Stage 1 — Embodied Continual Pre-Training (CPT)**: `stage1_cpt/run_cpt.sh`
 2. **Stage 2 — 278K Full-Episode Embodied & VLM Co-SFT**: `stage2_cosft/run_cosft.sh`
@@ -21,7 +21,7 @@ External runtime dependencies (installed from their official repositories):
 - **verl** (FSDP2 / Ulysses SP / async PPO engine): https://github.com/volcengine/verl
 - **vLLM** (standalone async rollout replicas): https://github.com/vllm-project/vllm
 - **LIBERO** (CPU MuJoCo + Mesa EGL software rendering): https://github.com/Lifelong-Robot-Learning/LIBERO
-- **RoboDojo** (Isaac Sim bimanual manipulation): https://github.com/HorizonRobotics/RoboDojo
+- **RoboDojo** (Isaac Sim bimanual manipulation): https://arxiv.org/abs/2607.04434
 - **PEAR** (upstream distributed multi-turn RL & Qwen3.5 kernels; see `NOTICE`): https://github.com/mit-han-lab/pear
 
 ## Stage 1: Continual Pre-Training (CPT)
@@ -62,9 +62,9 @@ Launches asynchronous multi-turn online RL via `python -m spar.rl.main`, combini
 
 | Released Checkpoint | RL Algorithm | Batch × `G` | `MAX_RESPONSE` | `USE_KL_LOSS` | Notes |
 | --- | --- | :---: | :---: | :---: | --- |
-| `SPAR-9B-RL-LIBERO-Fast` | **DAPO** (step 55) | `32 × 8` | `98,304` | `false` | 0-CoT Fast (`enable_thinking=false`); FDPO reaches 99.25% peak and faster early convergence |
-| `SPAR-9B-RL-LIBERO-Think` | **DAPO** (step 50) | `32 × 8` | `131,072` | `false` | Compact kinematic CoT (`enable_thinking=true`) |
-| `SPAR-9B-RL-RoboDojo` | **50/50 Soup** (FDPO s95 + DAPO s75) | `16 × 8` | `163,840` | `false` | 0-CoT Fast dual-arm on active RoboDojo tasks (`0%` external VLM/LIBERO replay) |
+| `SPAR-9B-RL-LIBERO-Fast` | **DAPO / FDPO** | `32 × 8` | `98,304` | `false` | 0-CoT Fast (`enable_thinking=false`) on LIBERO |
+| `SPAR-9B-RL-LIBERO-Think` | **DAPO / FDPO** | `32 × 8` | `131,072` | `false` | Compact kinematic CoT (`enable_thinking=true`) on LIBERO |
+| `SPAR-9B-RL-RoboDojo` | **FDPO** | `16 × 8` | `163,840` | `false` | 0-CoT Fast dual-arm on active RoboDojo tasks (`0%` external VLM/LIBERO replay) |
 
 > Set `USE_KL_LOSS=true KL_COEF=0.01` to enable the KL-regularized ablation; all scripts keep `actor_rollout_ref.rollout.fp32_modules='[A_log]'` enabled for Qwen3.5 GDN numerical stability.
 

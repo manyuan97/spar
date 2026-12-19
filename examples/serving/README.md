@@ -1,6 +1,6 @@
 # Serving on RTX 5090D (`SM120`)
 
-Single-GPU edge serving and latency benchmarks for **SPAR-9B** (Qwen3.5-9B) and **Qwen3.8-27B** on 24 GB NVIDIA GeForce RTX 5090D GPUs using [vLLM](https://docs.vllm.ai/) and `spar/edge_5090d`.
+Single-GPU edge serving and latency benchmarks for **SPAR-9B** (Qwen3.5-9B) and **SPAR-27B** (Qwen3.8-27B) on 24 GB NVIDIA GeForce RTX 5090D GPUs using [vLLM](https://docs.vllm.ai/) and `spar/edge_5090d`.
 
 | Mode (`PRECISION`) | Quantization / Kernel | Target |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ python -m spar.edge_5090d.build_9b --mode mixed --no-pruned \
 
 # Export 27B single-GPU megakernel + TP=2 variants
 CUDA_VISIBLE_DEVICES=0,1,2 python -m spar.edge_5090d.build_27b \
-  --model /path/to/qwen38_27b_bf16 --amax-json ./amax_27b.json \
+  --model /path/to/spar_27b_bf16 --amax-json ./amax_27b.json \
   --out-root ./exported_models --variants megakernel,mixed,mlp_nvfp4
 ```
 

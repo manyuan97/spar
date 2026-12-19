@@ -38,7 +38,7 @@ Manyuan Zhang<sup>*</sup>, Pingrui Zhang, Jinjia Lin, Guanglu Wan, Jie Hu
 
 ## About
 
-SPAR trains unmodified Vision-Language Models (`Qwen3.5-9B` & `Qwen3.8-27B`) to natively control robots in text/JSON—from embodied continual pre-training, multi-source Co-SFT, and multi-turn online RL to single-GPU real-time deployment.
+SPAR trains unmodified Vision-Language Models (`Qwen3.5-9B` & `Qwen3.8-27B`) to natively use robots in text/JSON—from embodied continual pre-training, multi-source Co-SFT, and multi-turn online RL to single-GPU real-time deployment.
 
 SPAR builds data with:
 
@@ -65,9 +65,8 @@ SPAR deploys with:
 
 ## News
 
-- **[2026/12]** Published the technical report on [arXiv (`2612.22941`)](https://arxiv.org/abs/2612.22941) and released the dual-arm RoboDojo RL checkpoint ([`SPAR-9B-RL-RoboDojo`](https://huggingface.co/manyuan97/SPAR-9B-RL-RoboDojo): 12.27% overall / 24/54 non-zero tasks on full RoboDojo, 92.00% RoboDojo-2, 50.00% zero-shot RoboTwin 2.0, 73.00% VLM).
-- **[2026/12]** Released the pre-tokenized Stage 1 embodied CPT corpus ([`SPAR-CPT-RoboDesk`](https://huggingface.co/datasets/manyuan97/SPAR-CPT-RoboDesk): 6 open-source RoboDesk sources, 306K episodes, 537.7K packed 16K rows, 8.68B tokens) with relative-path portable indices and balanced sampling presets.
-- **[2026/12]** Released open-weight checkpoints (`SPAR-9B-CPT`, `SPAR-9B-CoSFT`, `SPAR-9B-RL-LIBERO-Fast`, `SPAR-9B-RL-LIBERO-Think`) and the simulation-only Co-SFT dataset ([`SPAR-CoSFT-Sim`](https://huggingface.co/datasets/manyuan97/SPAR-CoSFT-Sim)) on [Hugging Face](https://huggingface.co/collections/manyuan97/spar), alongside the [technical report](assets/paper/SPAR_Technical_Report.pdf), [project page](https://manyuan97.github.io/spar/), data engine demos, CPT / Co-SFT / FDPO RL training stack, SM120 RTX 5090D serving engine, and closed-loop evaluation clients.
+- **[2026/12] Paper, Code & Models:** Released the SPAR [technical report (`arXiv:2612.22941`)](https://arxiv.org/abs/2612.22941), [project page](https://manyuan97.github.io/spar/), full training / RTX 5090D serving / evaluation stack, and all 5 open-weight checkpoints (`SPAR-9B-CPT`, `SPAR-9B-CoSFT`, `SPAR-9B-RL-LIBERO-Fast`, `SPAR-9B-RL-LIBERO-Think`, `SPAR-9B-RL-RoboDojo`) on [Hugging Face](https://huggingface.co/collections/manyuan97/spar).
+- **[2026/12] Datasets:** Released the pre-tokenized Stage 1 embodied CPT corpus ([`SPAR-CPT-RoboDesk`](https://huggingface.co/datasets/manyuan97/SPAR-CPT-RoboDesk), 306K episodes / 8.68B tokens) and the Stage 2 simulation-only Co-SFT dataset ([`SPAR-CoSFT-Sim`](https://huggingface.co/datasets/manyuan97/SPAR-CoSFT-Sim), 33.6K episodes).
 
 ## Getting Started
 
@@ -83,7 +82,7 @@ See [GETTING_STARTED.md](GETTING_STARTED.md) for the consolidated end-to-end gui
 
 ### Data Engine
 
-Runnable pipelines for 4-stage physical setpoint tokenization, 16K BFD Pack-Locality sharding (on a public slice of [RoboDesk](https://huggingface.co/datasets/MeituanRobotics/RoboDesk) mixed with [LLaVA-OneVision-1.5](https://huggingface.co/datasets/lmms-lab/LLaVA-OneVision-1.5-Mid-Training-85M)), and LIBERO closed-loop MuJoCo replay verification with stalled-turn loss masking (`loss_mask = 0`). See [`examples/data_engine/README.md`](examples/data_engine/README.md).
+Runnable pipelines for 4-stage physical setpoint tokenization, 16K BFD Pack-Locality sharding (on a public slice of [RoboDesk](https://huggingface.co/datasets/MeituanRobotics/RoboDesk) mixed with [LLaVA-OneVision-1.5](https://huggingface.co/datasets/mvp-lab/LLaVA-OneVision-1.5-Mid-Training-85M)), and LIBERO closed-loop MuJoCo replay verification with stalled-turn loss masking (`loss_mask = 0`). See [`examples/data_engine/README.md`](examples/data_engine/README.md).
 
 ```bash
 # Stage 1 CPT packing demo (4 CPT tasks + VLM mix -> 16K packed shards)
@@ -95,7 +94,7 @@ LIBERO_DEMO_DIR=/path/to/libero_spatial bash examples/data_engine/run_sft_libero
 
 ### Training & Online RL
 
-Full three-stage training stack for unmodified `Qwen3.5-9B`: 16K step-stratified CPT (`eta_ViT = 0.25 * eta_LLM`), 278K full-episode Co-SFT (FSDP2 + Ulysses SP), and asynchronous multi-turn FDPO + SCAH RL on [verl](https://github.com/volcengine/verl) + Ray. Install pinned `verl` patches via `bash spar/rl_engine/patches/verl/apply_verl_patches.sh third_party/verl`, and see [`examples/train/README.md`](examples/train/README.md) for multi-node setup and flags.
+Full three-stage training stack for unmodified `Qwen3.5 / Qwen3.8` backbones: 16K step-stratified CPT (`eta_ViT = 0.25 * eta_LLM`), 278K full-episode Co-SFT (FSDP2 + Ulysses SP), and asynchronous multi-turn FDPO + SCAH RL on [verl](https://github.com/volcengine/verl) + Ray. Install pinned `verl` patches via `bash spar/rl_engine/patches/verl/apply_verl_patches.sh third_party/verl`, and see [`examples/train/README.md`](examples/train/README.md) for multi-node setup and flags.
 
 ```bash
 # Stage 1: Embodied CPT (supports downloaded SPAR-CPT-RoboDesk shards)
@@ -180,7 +179,7 @@ MODEL_PATH=manyuan97/SPAR-9B-RL-LIBERO-Think bash examples/eval/eval_vlm16.sh
 
 ## Acknowledgment
 
-SPAR builds on [PEAR](https://github.com/mit-han-lab/pear), [verl](https://github.com/volcengine/verl), [vLLM](https://github.com/vllm-project/vllm), [LMCache](https://github.com/LMCache/LMCache), [Ray](https://github.com/ray-project/ray), and [Qwen3.5](https://huggingface.co/Qwen). Licensed under [Apache 2.0](LICENSE) (see [NOTICE](NOTICE)).
+SPAR builds on [PEAR](https://github.com/mit-han-lab/pear), [verl](https://github.com/volcengine/verl), [vLLM](https://github.com/vllm-project/vllm), [LMCache](https://github.com/LMCache/LMCache), [Ray](https://github.com/ray-project/ray), and [Qwen3.5 / Qwen3.8](https://huggingface.co/Qwen). Licensed under [Apache 2.0](LICENSE) (see [NOTICE](NOTICE)).
 
 ## Citation
 

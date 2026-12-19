@@ -2,7 +2,7 @@
 # Stage 3: Multi-Turn Online Agentic RL with FDPO + SCAH on RoboDojo (SPAR Section 3.3 & Appendix A)
 #
 # Prerequisites:
-#   1. Install official RoboDojo (https://github.com/HorizonRobotics/RoboDojo or official release).
+#   1. Install official RoboDojo (see arXiv:2607.04434 for official release).
 #   2. Start Ray trainer, rollout, and robodojo simulator nodes via `start_ray_node.sh`.
 #
 # Usage:

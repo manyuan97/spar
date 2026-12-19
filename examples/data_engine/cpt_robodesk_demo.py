@@ -11,7 +11,7 @@ Demonstrates the end-to-end SPAR Stage-1 physical + VLM co-training pipeline:
        - Visual Inverse Dynamics Modeling (``idm``)
        - Multi-Step Waypoint Planning (``multistep_waypoints``)
        - Calibrated 2D-3D Pose Grounding (``grounding_2d3d``)
-  4. Mixes general VLM pre-training data (``lmms-lab/LLaVA-OneVision-1.5-Mid-Training-85M``,
+  4. Mixes general VLM pre-training data (``mvp-lab/LLaVA-OneVision-1.5-Mid-Training-85M``,
      via Hugging Face repo ID or local mirror path passed through ``--vlm-source``).
   5. Packs into 16,384-token Best-Fit Decreasing (BFD) Pack-Locality shards with
      step-stratified 35% robot / 65% VLM scheduling and block-diagonal ``cu_seqlens`` metadata.

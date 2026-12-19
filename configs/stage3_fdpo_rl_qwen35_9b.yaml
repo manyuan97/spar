@@ -49,6 +49,6 @@ policy_optimization:
   vlm_replay_ratio: 0.0        # zero VLM replay required when initialized from Co-SFT
 
 released_checkpoint_provenance:
-  SPAR-9B-RL-LIBERO-Fast: "DAPO (step 55, non-think 0-CoT, batch=32, max_response=98304, use_kl_loss=false)"
-  SPAR-9B-RL-LIBERO-Think: "DAPO (step 50, compact kinematic CoT, batch=32, max_response=131072, use_kl_loss=false)"
-  SPAR-9B-RL-RoboDojo: "50/50 weight soup of FDPO (step 95) + DAPO (step 75) on RoboDojo 19-active-task mix (batch=16, max_response=163840, use_kl_loss=false)"
+  SPAR-9B-RL-LIBERO-Fast: "Online multi-turn RL (0-CoT Fast, batch=32, max_response=98304, use_kl_loss=false)"
+  SPAR-9B-RL-LIBERO-Think: "Online multi-turn RL (compact kinematic CoT, batch=32, max_response=131072, use_kl_loss=false)"
+  SPAR-9B-RL-RoboDojo: "Multi-task FDPO on active RoboDojo tasks (0-CoT Fast, batch=16, max_response=163840, use_kl_loss=false)"

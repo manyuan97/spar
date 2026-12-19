@@ -5,7 +5,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 
-VLM_SOURCE="${VLM_SOURCE:-lmms-lab/LLaVA-OneVision-1.5-Mid-Training-85M}"
+VLM_SOURCE="${VLM_SOURCE:-mvp-lab/LLaVA-OneVision-1.5-Mid-Training-85M}"
 TOKENIZER="${TOKENIZER:-Qwen/Qwen3.5-9B}"
 OUT_DIR="${OUT_DIR:-/tmp/spar_cpt_demo_out}"
 CACHE_DIR="${CACHE_DIR:-/tmp/spar_robodesk_cache}"

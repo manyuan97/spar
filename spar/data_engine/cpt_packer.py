@@ -1,7 +1,7 @@
 """Stage-1 CPT VLM co-training loader and 16K BFD Pack-Locality shard builder (SPAR Section 3.1).
 
 Combines tokenized robot trajectories (from :mod:`spar.data_engine.robodesk`) with general
-multimodal pre-training data (e.g., ``lmms-lab/LLaVA-OneVision-1.5-Mid-Training-85M``) into
+multimodal pre-training data (e.g., ``mvp-lab/LLaVA-OneVision-1.5-Mid-Training-85M``) into
 16,384-token Best-Fit Decreasing (BFD) packed shards featuring:
   - Aspect-preserved 32x32 ViT image bucketing (:func:`spar.training.bucket_image_resolution`)
   - Step-stratified 35% robot / 65% VLM domain scheduling (:class:`spar.training.StepStratifiedSchedule`)
@@ -30,7 +30,7 @@ from spar.training.cpt_packing import (
     pack_sequences_bfd,
 )
 
-DEFAULT_VLM_REPO = "lmms-lab/LLaVA-OneVision-1.5-Mid-Training-85M"
+DEFAULT_VLM_REPO = "mvp-lab/LLaVA-OneVision-1.5-Mid-Training-85M"
 IMAGE_PLACEHOLDER = "<|vision_start|><|image_pad|><|vision_end|>"
 
 TOKEN_TYPE_IGNORE = 31
@@ -258,7 +258,7 @@ def load_vlm_samples(
 ) -> list[dict[str, Any]]:
     """Load a lightweight VLM co-training slice from a local path or Hugging Face repo ID.
 
-    Supports ``lmms-lab/LLaVA-OneVision-1.5-Mid-Training-85M`` parquet schema
+    Supports ``mvp-lab/LLaVA-OneVision-1.5-Mid-Training-85M`` parquet schema
     (``id``, ``image: {bytes, path}``, ``caption``) as well as generic ``conversations`` /
     ``messages`` parquet or JSONL files.
     """

@@ -18,7 +18,7 @@ pytest -v
 
 ### Stage 1 CPT Packing Demo (`MeituanRobotics/RoboDesk` + `LLaVA-OneVision-1.5`)
 
-Fetches a small `robocoin` single-embodiment subset and calibrated `droid` trajectories from [`MeituanRobotics/RoboDesk`](https://huggingface.co/datasets/MeituanRobotics/RoboDesk), applies the 4-stage physical setpoint tokenizer + 4 CPT tasks, mixes public VLM samples (`lmms-lab/LLaVA-OneVision-1.5-Mid-Training-85M`), and writes 16K BFD pack-locality shards:
+Fetches a small `robocoin` single-embodiment subset and calibrated `droid` trajectories from [`MeituanRobotics/RoboDesk`](https://huggingface.co/datasets/MeituanRobotics/RoboDesk), applies the 4-stage physical setpoint tokenizer + 4 CPT tasks, mixes public VLM samples (`mvp-lab/LLaVA-OneVision-1.5-Mid-Training-85M`), and writes 16K BFD pack-locality shards:
 
 ```bash
 bash examples/data_engine/run_cpt_data_demo.sh

@@ -184,7 +184,7 @@
         { name: 'SPAR-9B RL (Think)', sub: 'Ours · +5.09 pp · 78.38% pt', val: 73.25, fill: 'primary', kind: 'ours', detail: '73.25% across 16 general + embodied benchmarks (59,214 samples), including 78.38% 2D spatial pointing (beats Base on 15/16, 0.0% JSON leakage).' },
         { name: 'SPAR-9B Co-SFT', sub: 'Ours · +4.93 pp vs. Base', val: 73.09, fill: 'secondary', kind: 'ours', detail: '8–16% VLM co-supervision during Stage 2 Co-SFT lifts general + embodied VLM capability +4.93 pp above Base.' },
         { name: 'SPAR-9B RL (0-CoT Fast)', sub: 'Ours · +4.84 pp vs. Base', val: 73.00, fill: 'secondary', kind: 'ours', detail: 'Zero-CoT Fast preserves foundation-model reasoning (+4.84 pp over Base) while running LIBERO 2-cam at 92.0 ms.' },
-        { name: 'Qwen3.8-27B-PEAR', sub: '27B Native RUA (+0.03 pp)', val: 69.82, fill: 'base', kind: 'other', detail: 'Retains general VLM scores via native text interface (69.82%, +0.03 pp vs. Qwen3.8-27B Base), yet trails 3× smaller SPAR-9B on embodied spatial & pointing.' },
+        { name: 'Qwen3.8-27B-PEAR', sub: '27B Native RUA (−0.85 pp)', val: 69.82, fill: 'base', kind: 'other', detail: 'Largely retains general VLM scores via native text interface (69.82%, −0.85 pp vs. Qwen3.8-27B Base at 70.67%), yet trails 3× smaller SPAR-9B on embodied spatial & pointing.' },
         { name: 'Qwen3.5-9B Base', sub: 'Unmodified Base VLM', val: 68.16, fill: 'base', kind: 'other', detail: 'Reference unmodified foundation model before Embodied CPT, Co-SFT, and FDPO online RL.' },
         { name: 'Xiaomi-Robotics-1 (MoT)', sub: '5B MoT · 100K+ hrs UMI', val: 31.97, fill: 'err', kind: 'bad', detail: '31.97% overall VLM score (−33.08 pp vs. Qwen3-VL-4B Base) and collapses to 5.24% on embodied 2D pixel pointing.' },
         { name: 'ABot-M0', sub: '4B+DiT Action-Head VLA', val: 4.89, fill: 'err', kind: 'bad', detail: 'Catastrophic VLM collapse to 4.89% (−60.16 pp vs. Qwen3-VL-4B Base) with 0.00% on general vision & 2D pointing.' },
@@ -2166,7 +2166,7 @@ ${codeStr.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
     { group: 'vla-mot', kind: 'vla', name: 'HY-VLA-0.5 (UMI)', sub: 'HunYuan-MoT-2B · MoT Embodied VLA Post-Train', text: 24.85, vision: 0.00, embodied: 2.21, pointing: 0.00, avg: 4.07, avgNote: '†', delta: -52.27 },
 
     // Open-Weight Native Robot-Use Agents
-    { group: 'native', kind: 'native', name: 'Qwen3.8-27B-PEAR', sub: 'Qwen3.8-27B · RL-Only (No CPT, No SFT)', text: 79.78, vision: 90.49, embodied: 55.03, pointing: 75.22, avg: 69.82, delta: 0.03 },
+    { group: 'native', kind: 'native', name: 'Qwen3.8-27B-PEAR', sub: 'Qwen3.8-27B · RL-Only (No CPT, No SFT)', text: 79.78, vision: 90.49, embodied: 55.03, pointing: 75.22, avg: 69.82, delta: -0.85 },
     { group: 'native', kind: 'base', name: 'Qwen3.5-9B Base', sub: 'Qwen3.5-9B · Untrained Base VLM', text: 74.62, vision: 87.96, embodied: 56.22, pointing: 70.98, avg: 68.16, delta: 0.00 },
     { group: 'native', kind: 'ours', name: 'SPAR-9B Co-SFT (Ours)', sub: 'Qwen3.5-9B · ~45B Joint CPT + VLM Co-SFT', text: 78.97, vision: 88.93, embodied: 61.86, pointing: 77.90, avg: 73.09, delta: 4.93 },
     { group: 'native', kind: 'ours', name: 'SPAR-9B RL Fast (Ours)', sub: 'Qwen3.5-9B · Full Pipeline + RL (0-CoT)', text: 78.95, vision: 88.73, embodied: 61.74, pointing: 77.94, avg: 73.00, delta: 4.84 },

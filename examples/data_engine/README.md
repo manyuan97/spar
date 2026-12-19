@@ -4,7 +4,7 @@ Runnable reference pipelines for Stage-1 Continual Pre-Training (CPT) data packi
 
 ## 1. Stage-1 CPT Pipeline (`MeituanRobotics/RoboDesk` + VLM Co-Training + 16K BFD Packing)
 
-Downloads a lightweight slice of [MeituanRobotics/RoboDesk](https://huggingface.co/datasets/MeituanRobotics/RoboDesk) (`robocoin` dual-arm AgileX Cobot Magic + calibrated `droid` for 2D–3D pose grounding), builds all 4 CPT task families (Subtask Multi-Turn Control, Visual IDM, Multi-Step Waypoint Planning, Calibrated 2D–3D Grounding), mixes [LLaVA-OneVision-1.5-Mid-Training-85M](https://huggingface.co/datasets/lmms-lab/LLaVA-OneVision-1.5-Mid-Training-85M), and writes step-stratified (35% robot / 65% VLM) 16,384-token Best-Fit Decreasing (BFD) Pack-Locality shards:
+Downloads a lightweight slice of [MeituanRobotics/RoboDesk](https://huggingface.co/datasets/MeituanRobotics/RoboDesk) (`robocoin` dual-arm AgileX Cobot Magic + calibrated `droid` for 2D–3D pose grounding), builds all 4 CPT task families (Subtask Multi-Turn Control, Visual IDM, Multi-Step Waypoint Planning, Calibrated 2D–3D Grounding), mixes [LLaVA-OneVision-1.5-Mid-Training-85M](https://huggingface.co/datasets/mvp-lab/LLaVA-OneVision-1.5-Mid-Training-85M), and writes step-stratified (35% robot / 65% VLM) 16,384-token Best-Fit Decreasing (BFD) Pack-Locality shards:
 
 ```bash
 bash examples/data_engine/run_cpt_data_demo.sh
@@ -13,7 +13,7 @@ bash examples/data_engine/run_cpt_data_demo.sh
 Override defaults with environment variables or CLI flags (e.g., pointing `--vlm-source` to a local Hugging Face mirror):
 
 ```bash
-VLM_SOURCE=lmms-lab/LLaVA-OneVision-1.5-Mid-Training-85M \
+VLM_SOURCE=mvp-lab/LLaVA-OneVision-1.5-Mid-Training-85M \
 NUM_EPISODES=6 \
 NUM_VLM_SAMPLES=40 \
 OUT_DIR=/tmp/spar_cpt_demo_out \
