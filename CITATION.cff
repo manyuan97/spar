@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you find SPAR useful in your research, please cite the technical report below."
-title: "SPAR: Scaling Native Robot Use in Foundation Models from Pre-Training to Real-Time Deployment"
+title: "Scaling Native Robot Use in Foundation Models from Pre-Training to Real-Time Deployment"
 type: software
 authors:
   - family-names: Zhang
@@ -30,3 +30,26 @@ keywords:
   - embodied-ai
   - reinforcement-learning
   - continual-pretraining
+preferred-citation:
+  type: article
+  title: "Scaling Native Robot Use in Foundation Models from Pre-Training to Real-Time Deployment"
+  authors:
+    - family-names: Zhang
+      given-names: Manyuan
+      email: zhangmanyuan97@gmail.com
+      affiliation: Meituan
+    - family-names: Zhang
+      given-names: Pingrui
+      affiliation: Meituan
+    - family-names: Lin
+      given-names: Jinjia
+      affiliation: Meituan
+    - family-names: Wan
+      given-names: Guanglu
+      affiliation: Meituan
+    - family-names: Hu
+      given-names: Jie
+      affiliation: Meituan
+  journal: "arXiv preprint arXiv:2612.22941"
+  year: 2026
+  url: "https://arxiv.org/abs/2612.22941"
